@@ -5,7 +5,7 @@ import { BufferedFile } from '@tomsoftware/virtual-fs';
 import { ViFile } from '../src/vi-file';
 import { ViPassword } from '../src/vi-password';
 
-const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi-2.vi', import.meta.url));
+const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin3.vi', import.meta.url));
 const vi86FileBytes = new Uint8Array(readFileSync(fixturePath));
 
 describe('ViFile loading / basic properties - v 8.6', () => {
@@ -21,7 +21,7 @@ describe('ViFile loading / basic properties - v 8.6', () => {
     expect(vi).toBeInstanceOf(ViFile);
 
     // tile
-    expect(vi.fileName.asAscii).toBe('86_test-vi-2.vi');
+    expect(vi.fileName.asAscii).toBe('86_test-vi.vi');
 
     // check version
     expect(vi.version.compareTo(8, 6)).toBe(0);

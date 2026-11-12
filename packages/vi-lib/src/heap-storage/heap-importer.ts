@@ -142,7 +142,8 @@ export class HeapImporter {
       const scopeInfo = (command >> 10) & 3;
       const rawTagId = command & 0x3ff;
 
-      if (scopeInfo > HeapNodeScope.TagClose) {
+      // Version C also uses scope 3; it does not change the hierarchy stack.
+      if (scopeInfo > HeapNodeScope.TagClose && formatVersion !== HeapFileVersion.C) {
         HeapImporter.logging.error(`Unknown heap node scope ${scopeInfo} at offset ${offset}`);
         return;
       }
@@ -181,13 +182,16 @@ export class HeapImporter {
 
         for (let index = 0; index < attributeCount; index++) {
           const attributeId = container.readVariableInt124('heap.attribute.id');
+
           let value: number;
-          //if ((index == 0) || (formatVersion != HeapFileVersion.C)) {
+          if (formatVersion === HeapFileVersion.C && index > 0) {
+            // Version C keeps the first attribute value inline and stores the rest in its data section.
+            value = data.readVariableInt24('heap.attribute.value');
+          }
+          else {
             value = container.readVariableInt24('heap.attribute.value');
-          //}
-          //else {
-//            value = data.readVariableInt24('heap.attribute.value');
-          //}
+          }
+          
           node.attributes.push(new HeapAttribute(attributeId, value));
         }
       }

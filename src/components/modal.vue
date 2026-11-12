@@ -46,7 +46,6 @@ function closeModal() {
     <div
       v-if="isVisible"
       class="modal-backdrop"
-      @click.self="closeModal"
     >
       <div
         class="modal-dialog"

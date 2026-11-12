@@ -42,7 +42,16 @@ export class ViPassword {
       return false;
     }
     // check calculated hashes against file hashes
-    return result.hash1.compare(this.bdpw.hash1) && result.hash2.compare(this.bdpw.hash2);
+    const check1 = result.hash1.compare(this.bdpw.hash1);
+    const check2 = result.hash2.compare(this.bdpw.hash2);
+  
+    if (check1 && check2) {
+      return true;
+    }
+    // something went wrong: show some infos:
+    ViPassword.logging.error('Fail comparing psw-hash-' + check1?'1':'2');
+    ViPassword.logging.log(' Calc: ' + result.hash1.toHex() + ' ' + result.hash2.toHex());
+    ViPassword.logging.log(' File: ' + this.bdpw.hash1.toHex() + ' ' + this.bdpw.hash2.toHex());
   }
 
   /** Calculates the hashes for this VI for a given password-hash */
@@ -147,7 +156,7 @@ export class ViPassword {
     const blockType = this.vi.getBlockDiagramType();
 
     if (blockType != null) {
-      const blockReader = this.vi.resources.getReaderByName(blockType.type, false)!;
+      const blockReader = this.vi.resources.getReaderByName(blockType.type, true)!;
       const length = blockReader.readUInt32('vi-password.block-diagram.length');
       const data = blockReader.readBytesWithoutLog(length);
       blockDiagramMd5 = Md5.hashBuffer(data);
