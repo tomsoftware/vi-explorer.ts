@@ -10,6 +10,6 @@
             "@tomsoftware/virtual-fs": ["../../packages/virtual-fs/src"],
         }
     },
-    "include": ["src/**/*.ts", "index.ts", "tests/vi-file-load.test.ts"],
+    "include": ["src/**/*.ts", "index.ts", "tests/vi-file-86-load.test.ts"],
     "exclude": ["node_modules"]
 }
