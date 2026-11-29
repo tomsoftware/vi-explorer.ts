@@ -32,7 +32,7 @@ export class BlockDiagramSvgRenderer {
       return `<path d="${path}" fill="none" stroke="#16823b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     })).join('');
 
-    const blockSvg = blocks.map(({className, bounds, label }) => {
+    const blockSvg = blocks.map(({ className, bounds, label }) => {
       const boxWidth = Math.max(1, bounds.right - bounds.left);
       const boxHeight = Math.max(1, bounds.bottom - bounds.top);
       return `<g class="block-diagram-node"><title>${BlockDiagramSvgRenderer.escapeXml(`${className}${label ? `: ${label}` : ''}`)}</title><rect x="${bounds.left}" y="${bounds.top}" width="${boxWidth}" height="${boxHeight}" rx="2" fill="#fff" stroke="#343a40" stroke-width="1.5"/><text x="${bounds.left + boxWidth / 2}" y="${bounds.top + boxHeight / 2}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="12" fill="#202124">${BlockDiagramSvgRenderer.escapeXml(label || className)}</text></g>`;

@@ -26,6 +26,10 @@ export * from './src/utils/md5';
 
 export * from './src/vi-block-diagram';
 export * from './src/diagram-models/block-diagram-model';
+export * from './src/diagram-models/diagram-block';
+export * from './src/diagram-models/diagram-label';
+export * from './src/diagram-models/diagram-wire';
+export * from './src/diagram-models/diagram-object';
 export * from './src/block-diagram-svg-renderer';
 export * from './src/heap-storage/heap-node';
 export * from './src/heap-storage/heap-node-generic';
