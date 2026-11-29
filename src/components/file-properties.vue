@@ -7,6 +7,7 @@ import VctpTree from './vctp-tree.vue';
 import Modal from './modal.vue';
 import ParsingLogView from './parsing-log-view.vue';
 import BlockDiagramView from './block-diagram-view.vue';
+import BlockDiagramRawView from './block-diagram-raw-view.vue';
 
 const props = defineProps<{
   filePath: string;
@@ -28,6 +29,7 @@ const showVctpTreeModal = ref<boolean>(false);
 const showResourceTableModal = ref<boolean>(false);
 const showParsingLogModal = ref<boolean>(false);
 const showBlockDiagramModal = ref<boolean>(false);
+const showBlockDiagramRawModal = ref<boolean>(false);
 const size = ref<number | null>(null);
 const img = ref<string | null>(null);
 const imgTerminal = ref<string | null>(null);
@@ -197,6 +199,7 @@ function toViFile(o: any) {
       <button @click="showResourceTableModal=true">Resource Table</button>
       <button @click="showParsingLogModal=true">Parsing log</button>
       <button @click="showBlockDiagramModal=true">Block Diagram</button>
+      <button @click="showBlockDiagramRawModal=true">Block Diagram (Raw)</button>
     </div>
 
     <Modal
@@ -235,6 +238,14 @@ function toViFile(o: any) {
       <BlockDiagramView :vi="toViFile(vi)" />
     </Modal>
 
+    <Modal
+      v-if="vi"
+      title="Block Diagram (Raw)"
+      :show="showBlockDiagramRawModal"
+      @on-close="showBlockDiagramRawModal = false"
+    >
+      <BlockDiagramRawView :vi="toViFile(vi)" />
+    </Modal>
 
   </div>
 </template>

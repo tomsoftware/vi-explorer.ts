@@ -1,6 +1,6 @@
 import { HeapNodeConstants } from "./heap-node-constants";
 
-enum SL_SYSTEM_ATTRIB_TAGS {
+export enum SL_SYSTEM_ATTRIB_TAGS {
   SL__class = -2,
   SL__uid = -3,
   SL__stockObj = -4,

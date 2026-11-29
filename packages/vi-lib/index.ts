@@ -25,8 +25,11 @@ export * from './src/link-obj-refs/object-types/vivi';
 export * from './src/utils/md5';
 
 export * from './src/vi-block-diagram';
+export * from './src/diagram-models/block-diagram-model';
+export * from './src/block-diagram-svg-renderer';
 export * from './src/heap-storage/heap-node';
 export * from './src/heap-storage/heap-node-generic';
+export * from './src/heap-storage/heap-node-compressed-wire-table';
 export * from './src/heap-storage/heap-content-wrapper';
 export * from './src/heap-storage/heap-node-bool';
 export * from './src/heap-storage/heap-node-pstr-list';

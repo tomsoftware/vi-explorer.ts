@@ -48,10 +48,13 @@ export class ViPassword {
     if (check1 && check2) {
       return true;
     }
+
     // something went wrong: show some infos:
     ViPassword.logging.error('Fail comparing psw-hash-' + check1?'1':'2');
     ViPassword.logging.log(' Calc: ' + result.hash1.toHex() + ' ' + result.hash2.toHex());
     ViPassword.logging.log(' File: ' + this.bdpw.hash1.toHex() + ' ' + this.bdpw.hash2.toHex());
+
+    return false;
   }
 
   /** Calculates the hashes for this VI for a given password-hash */

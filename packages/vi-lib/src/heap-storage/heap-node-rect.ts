@@ -2,7 +2,7 @@ import { HeapNode } from './heap-node';
 import { HeapContentWrapper } from './heap-content-wrapper';
 import { Logger } from '@tomsoftware/logger';
 
-/** Parses a rectangle stored as four signed 16-bit coordinates. */
+/** Parses a rectangle */
 export class HeapNodeRect extends HeapNode {
   private static readonly logging = new Logger('HeapNodeRect');
   public left = 0;
@@ -18,9 +18,9 @@ export class HeapNodeRect extends HeapNode {
 
     const reader = content.getReader();
 
+    this.top = reader.readInt16('Rect.top');
     this.left = reader.readInt16('Rect.left');
-    this.top = reader.readInt16('top');
-    this.right = reader.readInt16('Rect.right');
     this.bottom = reader.readInt16('Rect.bottom');
+    this.right = reader.readInt16('Rect.right');
   }
 }

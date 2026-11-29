@@ -1,0 +1,116 @@
+import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeCompressedWireTable } from "../heap-storage/heap-node-compressed-wire-table";
+import { HeapNodeRect } from "../heap-storage/heap-node-rect";
+import { DiagramObject, DiagramPoint } from "./diagram-object";
+
+export class DiagramWire extends DiagramObject {
+  public readonly routes: readonly (readonly DiagramPoint[])[];
+  public readonly node: HeapNode;
+
+  public constructor(node: HeapNode,
+    terminalPositions: ReadonlyMap<number, DiagramPoint>,
+  ) {
+    super();
+    this.node = node;
+    this.routes = this.getRoutes(terminalPositions);
+  }
+
+  public static getTerminalPositions(elements: HeapNode[]): Map<number, DiagramPoint> {
+    const terminalPositions = new Map<number, DiagramPoint>();
+    for (const node of elements) {
+      const bounds = this.readBounds(node);
+      const terms = [...node.findNodes('term'), ...node.findNodes('fPTerm')];
+      const termRects = terms
+        .map((term) => term.findNode(term.className === 'fPTerm' ? 'bounds' : 'termBounds'))
+        .filter((rect): rect is HeapNodeRect => rect instanceof HeapNodeRect);
+      const minLeft = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.left)) : 0;
+      const minTop = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.top)) : 0;
+      const maxRight = termRects.length > 0 ? Math.max(...termRects.map((rect) => rect.right)) : 0;
+      const maxBottom = termRects.length > 0 ? Math.max(...termRects.map((rect) => rect.bottom)) : 0;
+      const offsetX = node.className === 'prim' && bounds != null
+        ? (bounds.right - bounds.left - (maxRight - minLeft)) / 2 - minLeft
+        : 0;
+      const offsetY = node.className === 'prim' && bounds != null
+        ? (bounds.bottom - bounds.top - (maxBottom - minTop)) / 2 - minTop
+        : 0;
+      const baseX = bounds != null && node.className !== 'sRN' && node.className !== 'hiddenFBNode'
+        ? bounds.left
+        : 0;
+      const baseY = bounds != null && node.className !== 'sRN' && node.className !== 'hiddenFBNode'
+        ? bounds.top
+        : 0;
+
+      for (const term of terms) {
+        const isFrontPanelTerminal = term.className === 'fPTerm';
+        const rect = term.findNode(isFrontPanelTerminal ? 'bounds' : 'termBounds');
+        if (!(rect instanceof HeapNodeRect)) {
+          continue;
+        }
+        const point = {
+          x: (isFrontPanelTerminal ? 0 : baseX) + offsetX + (rect.left + rect.right) / 2,
+          y: (isFrontPanelTerminal ? 0 : baseY) + offsetY + (rect.top + rect.bottom) / 2,
+        };
+        for (const uid of DiagramWire.getUids(term)) {
+          terminalPositions.set(uid, point);
+        }
+      }
+    }
+    return terminalPositions;
+  }
+
+  private getRoutes(terminalPositions: ReadonlyMap<number, DiagramPoint>): DiagramPoint[][] {
+    const termList = this.node.children.find((child) => child.tagName === 'termList');
+    const uids = (termList?.children ?? [])
+      .map((term) => term.getUid())
+      .filter((uid): uid is number => uid != null);
+    if (uids.length < 2) {
+      return [];
+    }
+    const source = terminalPositions.get(uids[0]);
+    if (source == null) {
+      return [];
+    }
+    const sinks = uids.slice(1).map((uid) => terminalPositions.get(uid));
+    if (sinks.some((sink) => sink == null)) {
+      return [];
+    }
+    const resolvedSinks = sinks.filter((sink): sink is DiagramPoint => sink != null);
+    const table = this.node.findNode('compressedWireTable');
+    const decoded = table instanceof HeapNodeCompressedWireTable
+      ? table.decode(source, resolvedSinks)
+      : null;
+    return resolvedSinks.map((sink, index) =>
+      decoded?.[index] ?? DiagramWire.route(source, sink),
+    );
+  }
+
+  private static route(start: DiagramPoint, end: DiagramPoint): DiagramPoint[] {
+    if (start.x === end.x || start.y === end.y) {
+      return [start, end];
+    }
+    const middleX = (start.x + end.x) / 2;
+    return DiagramWire.removeDuplicatePoints([
+      start,
+      { x: middleX, y: start.y },
+      { x: middleX, y: end.y },
+      end,
+    ]);
+  }
+
+  private static removeDuplicatePoints(points: DiagramPoint[]): DiagramPoint[] {
+    return points.filter((point, index) =>
+      index === 0 || point.x !== points[index - 1].x || point.y !== points[index - 1].y,
+    );
+  }
+
+  private static getUids(node: HeapNode): number[] {
+    const uids = new Set<number>();
+    for (const current of [node, ...node.findNodesType(HeapNode)]) {
+      const uid = current.getUid();
+      if (uid != null) {
+        uids.add(uid);
+      }
+    }
+    return [...uids];
+  }
+}

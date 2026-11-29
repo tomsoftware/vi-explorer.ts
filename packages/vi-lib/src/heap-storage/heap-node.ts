@@ -1,6 +1,6 @@
 import { HeapNodeConstants } from "./heap-node-constants";
 import { HeapContentWrapper } from "./heap-content-wrapper";
-import { HeapAttribute } from "./heap-attribute";
+import { HeapAttribute, SL_SYSTEM_ATTRIB_TAGS } from "./heap-attribute";
 
 export enum HeapFileVersion {
   A,
@@ -34,8 +34,59 @@ export abstract class HeapNode {
 
   public abstract parseContent(content: HeapContentWrapper): void;
 
+  /** Finds the first descendant with this tag name or class name. */
+  public findNode(tagOrClassName: string): HeapNode | null {
+    for (const child of this.children) {
+      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+        return child;
+      }
+      const nested = child.findNode(tagOrClassName);
+      if (nested != null) {
+        return nested;
+      }
+    }
+    return null;
+  }
 
-  /** if defined returns ths Class Name of this node */
+  /** Finds all descendants with this tag name or class name. */
+  public findNodes(tagOrClassName: string): HeapNode[] {
+    const found: HeapNode[] = [];
+    for (const child of this.children) {
+      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+        found.push(child);
+      }
+      found.push(...child.findNodes(tagOrClassName));
+    }
+    return found;
+  }
+
+  /** Finds the first descendant that is an instance of the given heap-node class. */
+  public findNodeType<T extends HeapNode>(nodeType: abstract new (...args: never[]) => T): T | null {
+    for (const child of this.children) {
+      if (child instanceof nodeType) {
+        return child;
+      }
+      const nested = child.findNodeType(nodeType);
+      if (nested != null) {
+        return nested;
+      }
+    }
+    return null;
+  }
+
+  /** Finds all descendants that are instances of the given heap-node class. */
+  public findNodesType<T extends HeapNode>(nodeType: abstract new (...args: never[]) => T): T[] {
+    const found: T[] = [];
+    for (const child of this.children) {
+      if (child instanceof nodeType) {
+        found.push(child);
+      }
+      found.push(...child.findNodesType(nodeType));
+    }
+    return found;
+  }
+
+  /** Returns the class name defined by this node's attributes, if present. */
   public get className(): string | null {
     const atr = this.attributes;
     for(const a of atr) {
@@ -45,4 +96,13 @@ export abstract class HeapNode {
     }
     return null;
   }
+
+  /** Returns the UID of this node, if present. */
+  public getUid(): number | null {
+    const attribute = this.attributes.find((item) =>
+        item.attributeTypeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid,
+    );
+    return attribute?.value ?? null;
+  }
+
 }

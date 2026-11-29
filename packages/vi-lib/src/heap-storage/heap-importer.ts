@@ -13,7 +13,8 @@ import { HeapNodeTDDataFill } from './heap-node-td-data-fill';
 import { HeapNodeTDDataFillLeaf } from './heap-node-td-data-fill-leaf';
 import { HeapNodeTypeId } from './heap-node-type-id';
 import { HeapNodeGeneric } from './heap-node-generic';
-import { HeapAttribute } from './heap-attribute';
+import { HeapNodeCompressedWireTable } from './heap-node-compressed-wire-table';
+import { HeapAttribute, SL_SYSTEM_ATTRIB_TAGS } from './heap-attribute';
 
 interface HeapReaders {
   containerReader: ViDataReader;
@@ -125,6 +126,7 @@ export class HeapImporter {
     };
   }
 
+  /** parse the heap format to a tree of HeapNode */
   private parse(container: ViDataReader, data: ViDataReader, formatVersion: HeapFileVersion): void {
     let parent: HeapNode | null = null;
     let parents = new Map<HeapNode, HeapNode>();
@@ -142,8 +144,7 @@ export class HeapImporter {
       const scopeInfo = (command >> 10) & 3;
       const rawTagId = command & 0x3ff;
 
-      // Version C also uses scope 3; it does not change the hierarchy stack.
-      if (scopeInfo > HeapNodeScope.TagClose && formatVersion !== HeapFileVersion.C) {
+      if (scopeInfo > HeapNodeScope.TagClose) {
         HeapImporter.logging.error(`Unknown heap node scope ${scopeInfo} at offset ${offset}`);
         return;
       }
@@ -161,6 +162,7 @@ export class HeapImporter {
           HeapImporter.logging.error(`Closing heap tag ${tagId} has no open parent at offset ${offset}`);
         } else {
           parent = parents.get(parent) ?? null;
+          continue;
         }
       }
 
@@ -181,22 +183,32 @@ export class HeapImporter {
         }
 
         for (let index = 0; index < attributeCount; index++) {
-          const attributeId = container.readVariableInt124('heap.attribute.id');
+          const attributeId = container.readVariableInt124('heap.attribute.id') as SL_SYSTEM_ATTRIB_TAGS;
 
           let value: number;
-          if (formatVersion === HeapFileVersion.C && index > 0) {
-            // Version C keeps the first attribute value inline and stores the rest in its data section.
-            value = data.readVariableInt24('heap.attribute.value');
+          if (formatVersion === HeapFileVersion.C) {
+            if (attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid) {
+              // ignore IDs
+              value = 1;
+            }
+            else {
+              // Version C keeps the first attribute value inline and stores the rest in its data section.
+              value = container.readVariableInt24('data.attribute.value');
+            }
+
           }
           else {
+            // Version.B
             value = container.readVariableInt24('heap.attribute.value');
           }
-          
+   
+
           node.attributes.push(new HeapAttribute(attributeId, value));
         }
       }
 
-      const content = new HeapContentWrapper(contentDataType, container, offset);
+      const dataSource = formatVersion === HeapFileVersion.C ? container : container;
+      const content = new HeapContentWrapper(contentDataType, dataSource, offset);
       node.parseContent(content);
 
       if (scopeInfo === HeapNodeScope.TagOpen) {
@@ -207,6 +219,13 @@ export class HeapImporter {
 
   private static createNode(tagId: number, scopeInfo: number, offset: number, parent: HeapNode | null, parents: Map<HeapNode, HeapNode>): HeapNode {
     const tagName = HeapNodeConstants.getFieldNameByTypeId(tagId);
+    // Text records use tag ID 3 for their string payload (for example C4 22).
+    if (tagId === 3 && parent?.tagName === 'textRec') {
+      return new HeapNodeString(tagId, scopeInfo, offset);
+    }
+    if (tagName === 'compressedWireTable') {
+      return new HeapNodeCompressedWireTable(tagId, scopeInfo, offset);
+    }
     if (RECT_TAGS.has(tagName)) {
       return new HeapNodeRect(tagId, scopeInfo, offset);
     }

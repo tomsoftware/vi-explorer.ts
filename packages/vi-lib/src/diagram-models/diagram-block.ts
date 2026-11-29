@@ -1,0 +1,56 @@
+import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeString } from "../heap-storage/heap-node-string";
+import { DiagramBounds, DiagramObject } from "./diagram-object";
+
+const NON_BLOCK_CLASSES = new Set([
+    'dCO', 'fPDCO', 'bDConstDCO', 'bDDCO', 'term', 'fPTerm', 'signal', 'wire',
+    'diag', 'sRN', 'cosm', 'attachment', 'label',
+]);
+    
+
+export class DiagramBlock extends DiagramObject {
+  public readonly bounds: DiagramBounds;
+  public readonly label: string;
+  public readonly node: HeapNode;
+
+  public get className() {
+    return this.node.className ?? '';
+  }
+
+  public constructor(node: HeapNode) {
+    super();
+    this.node = node;
+    this.bounds = this.requireBounds(node);
+    this.label = this.readLabel();
+  }
+
+  public static fromHeapNode(node: HeapNode): DiagramBlock | null {
+    const className = node.className;
+    const bounds = this.readBounds(node);
+    if (
+      className == null
+      || NON_BLOCK_CLASSES.has(className)
+      || bounds == null
+      || bounds.right <= bounds.left
+      || bounds.bottom <= bounds.top
+    ) {
+      return null;
+    }
+
+    return new DiagramBlock(node);
+  }
+
+  private readLabel(): string {
+    for (const tagName of ['nodeName', 'name', 'methName', 'text']) {
+      const value = this.node.findNode(tagName);
+      if (value instanceof HeapNodeString) {
+        const label = value.value.asAscii.trim();
+        if (label.length > 0) {
+          return label;
+        }
+      }
+    }
+
+    return '';
+  }
+}

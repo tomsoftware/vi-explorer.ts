@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { ViFile } from '../src/vi-file';
 import { HeapFileVersion } from '../src/heap-storage/heap-node';
 import { HeapImporter } from '../src/heap-storage/heap-importer';
+import { HeapNodeString } from '../src/heap-storage/heap-node-string';
+import { LogManager, ViDataReader } from '../src/vi-data-reader';
 
 const fixturePath2 = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
 const fixturePath3 = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin3.vi', import.meta.url));
@@ -46,5 +48,24 @@ describe('Heap parsing', () => {
     expect(diagram.children.slice(0, 2).map((node) => node.tagName)).toEqual(['objFlags', 'zPlaneList']);
     expect(importer.nodes.some((node) => node.scopeInfo === 3)).toBe(true);
     expect(importer.nodes.at(-1)?.offset).toBeGreaterThan(6000);
+  });
+
+  it('parses the textRec tag C4 22 payload as a string', () => {
+    const textBytes = new TextEncoder().encode('My Label 1');
+    const bytes = Uint8Array.from([
+      0x01, 0x2d,
+      0xc4, 0x22, 0x0a,
+      ...textBytes,
+      0x09, 0x2d,
+    ]);
+    const reader = new ViDataReader(new BufferedFile(bytes, 'label-heap'), new LogManager());
+    const importer = new HeapImporter(reader, HeapFileVersion.A);
+    const textRecord = importer.roots[0];
+    const textNode = textRecord.children[0];
+
+    expect(textRecord.tagName).toBe('textRec');
+    expect(textNode.tagName).toBe('activePlot');
+    expect(textNode).toBeInstanceOf(HeapNodeString);
+    expect((textNode as HeapNodeString).value.asAscii).toBe('My Label 1');
   });
 });
