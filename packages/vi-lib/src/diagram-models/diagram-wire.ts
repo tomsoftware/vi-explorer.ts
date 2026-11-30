@@ -2,6 +2,7 @@ import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeCompressedWireTable } from "../heap-storage/heap-node-compressed-wire-table";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { DiagramObject, DiagramPoint } from "./diagram-object";
+import { DiagramScalarConstant } from "./diagram-scalar-constant";
 
 export class DiagramWire extends DiagramObject {
   public readonly routes: readonly (readonly DiagramPoint[])[];
@@ -40,16 +41,40 @@ export class DiagramWire extends DiagramObject {
         ? bounds.top
         : 0;
 
-      for (const term of terms) {
+      const diagramTerms = node.className === 'term' ? [node, ...terms] : terms;
+      for (const term of diagramTerms) {
         const isFrontPanelTerminal = term.className === 'fPTerm';
         const rect = term.findNode(isFrontPanelTerminal ? 'bounds' : 'termBounds');
-        if (!(rect instanceof HeapNodeRect)) {
-          continue;
+        let point: DiagramPoint;
+        if (rect instanceof HeapNodeRect) {
+          point = {
+            x: (isFrontPanelTerminal ? 0 : baseX) + offsetX + (rect.left + rect.right) / 2,
+            y: (isFrontPanelTerminal ? 0 : baseY) + offsetY + (rect.top + rect.bottom) / 2,
+          };
+        } else {
+          const dco = term.findNode('bDConstDCO');
+          const ddo = dco?.children.find((child) => child.tagName === 'ddo');
+          const cluster = ddo?.className === 'stdClust' ? ddo : ddo?.findNode('stdClust');
+          const clusterBoundsNode = cluster?.children.find((child) => child.tagName === 'bounds');
+          const clusterBounds = clusterBoundsNode instanceof HeapNodeRect
+            ? clusterBoundsNode
+            : cluster?.findNodeType(HeapNodeRect);
+          if (clusterBounds != null) {
+            point = {
+              x: baseX + (clusterBounds.left + clusterBounds.right) / 2,
+              y: baseY + (clusterBounds.top + clusterBounds.bottom) / 2,
+            };
+          } else {
+            const scalar = DiagramScalarConstant.fromHeapNode(term, { x: 0, y: 0 });
+            if (scalar == null) {
+              continue;
+            }
+            point = {
+              x: baseX + (scalar.bounds.left + scalar.bounds.right) / 2,
+              y: baseY + (scalar.bounds.top + scalar.bounds.bottom) / 2,
+            };
+          }
         }
-        const point = {
-          x: (isFrontPanelTerminal ? 0 : baseX) + offsetX + (rect.left + rect.right) / 2,
-          y: (isFrontPanelTerminal ? 0 : baseY) + offsetY + (rect.top + rect.bottom) / 2,
-        };
         for (const uid of DiagramWire.getUids(term)) {
           terminalPositions.set(uid, point);
         }

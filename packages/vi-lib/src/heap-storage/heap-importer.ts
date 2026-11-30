@@ -49,7 +49,7 @@ const STD_INT_TAGS = new Set([
   'termBMPs', 'termListLength', 'annexDDOFlag', 'paneFlags', 'parmIndex', 'primIndex', 'primResID',
   'paramTableOffset', 'cellPosRow', 'cellPosCol', 'selLabFlags', 'selLabData', 'tableFlags',
   'comboBoxIndex', 'tagType', 'FpgaImplementation', 'PropItemCode', 'variantIndex', 'scaleRMin32',
-  'scaleRMax32', 'instrStyle', 'nVisItems', 'pRuntimeType',
+  'scaleRMax32', 'instrStyle', 'nVisItems', 'pRuntimeType', 'tdOffset',
 ]);
 
 /** Parses A, B, or C binary heap data into a hierarchy of heap nodes. */

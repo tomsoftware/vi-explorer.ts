@@ -19,15 +19,22 @@ export class ByteString {
     return new ByteString(buffer);
   }
 
+  /** return this as an ASCII string */
   public get asAscii() {
     return ByteString.CachedAsciiTextDecoder.decode(this.buffer);
   }
 
-  
+  /** return this as a UTF8 string */
   public get asUtf8() {
     return ByteString.CachedUtf8TextDecoder.decode(this.buffer);
   }
 
+  /** return this as a JSON string */
+  public toJSON(): string {
+    return this.asUtf8;
+  }
+
+  /** return this as a hexadecimal string */
   public get asHex() {
     return Array.from(this.buffer)
       .map(b => b.toString(16).padStart(2, '0'))

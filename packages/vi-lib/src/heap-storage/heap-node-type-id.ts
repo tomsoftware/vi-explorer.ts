@@ -6,6 +6,6 @@ import { HeapNodeStdInt } from './heap-node-std-int';
 export class HeapNodeTypeId extends HeapNodeStdInt {
 
    public override parseContent(content: HeapContentWrapper): void {
-    // Nothing to do
+    super.parseContent(content);
    }
 }
