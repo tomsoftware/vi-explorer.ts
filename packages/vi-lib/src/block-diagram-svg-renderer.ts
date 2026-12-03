@@ -4,6 +4,13 @@ import { ViBlockDiagram } from './vi-block-diagram';
 import type { ViFile } from './vi-file';
 import type { DFDS } from './container/dfds';
 
+interface SvgRenderContext {
+  idPrefix: string;
+  clipPaths: string[];
+  switchStyles: string[];
+  nextStructureId: number;
+}
+
 /** Renders the high-level block-diagram model as SVG. */
 export class BlockDiagramSvgRenderer {
   private static nextGridId = 0;
@@ -20,12 +27,32 @@ export class BlockDiagramSvgRenderer {
       return null;
     }
 
-    const { blocks, clusterConstants, scalarConstants, frontPanelTerminals, labels, wires, extent } = model;
+    return BlockDiagramSvgRenderer.renderModel(model);
+  }
+
+  /** Renders one selected diagram level from a block-diagram model tree. */
+  public static renderModel(model: BlockDiagramModel): string {
+    const { extent } = model;
     const width = Math.max(1, extent.right - extent.left);
     const height = Math.max(1, extent.bottom - extent.top);
     const padding = 12;
     const gridId = `block-diagram-grid-${BlockDiagramSvgRenderer.nextGridId++}`;
+    const context: SvgRenderContext = {
+      idPrefix: gridId,
+      clipPaths: [],
+      switchStyles: [],
+      nextStructureId: 0,
+    };
+    const contents = BlockDiagramSvgRenderer.renderDiagramContents(model, context);
 
+    return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LabVIEW block diagram" viewBox="${extent.left - padding} ${extent.top - padding} ${width + padding * 2} ${height + padding * 2}" width="100%" height="${Math.max(240, height + padding * 2)}"><defs><pattern id="${gridId}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 H 0 V 20" fill="none" stroke="#dedede" stroke-width="1"/></pattern>${context.clipPaths.join('')}</defs><style>.diagram-structure-frame{display:none}.diagram-structure-frame:first-child{display:inline}.diagram-frame-select{box-sizing:border-box;width:100%;height:100%;font:10px Arial,sans-serif;color:#202124;background:#fff;border:1px solid #525b63;border-radius:2px}${context.switchStyles.join('')}</style><rect x="${extent.left - padding}" y="${extent.top - padding}" width="${width + padding * 2}" height="${height + padding * 2}" fill="#f7f7f7"/><rect x="${extent.left - padding}" y="${extent.top - padding}" width="${width + padding * 2}" height="${height + padding * 2}" fill="url(#${gridId})"/>${contents}</svg>`;
+  }
+
+  private static renderDiagramContents(
+    model: BlockDiagramModel,
+    context: SvgRenderContext,
+  ): string {
+    const { blocks, clusterConstants, scalarConstants, frontPanelTerminals, labels, wires } = model;
     const wireSvg = wires.flatMap(({ routes }) => routes.map((points) => {
       const path = points.map((point, index) =>
         `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`,
@@ -33,7 +60,15 @@ export class BlockDiagramSvgRenderer {
       return `<path d="${path}" fill="none" stroke="#16823b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
     })).join('');
 
-    const blockSvg = blocks.map(({ className, bounds, label }) => {
+    const blockSvg = blocks.map((block) => {
+      const { className, bounds, label } = block;
+      const subDiagrams = model.subDiagrams.filter((subDiagram) =>
+        subDiagram.ownerNode === block.node,
+      );
+      if (subDiagrams.length > 0) {
+        return BlockDiagramSvgRenderer.renderStructureBlock(block, subDiagrams, context);
+      }
+
       const boxWidth = Math.max(1, bounds.right - bounds.left);
       const boxHeight = Math.max(1, bounds.bottom - bounds.top);
       return `<g class="block-diagram-node"><title>${BlockDiagramSvgRenderer.escapeXml(`${className}${label ? `: ${label}` : ''}`)}</title><rect x="${bounds.left}" y="${bounds.top}" width="${boxWidth}" height="${boxHeight}" rx="2" fill="#fff" stroke="#343a40" stroke-width="1.5"/><text x="${bounds.left + boxWidth / 2}" y="${bounds.top + boxHeight / 2}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" font-size="12" fill="#202124">${BlockDiagramSvgRenderer.escapeXml(label || className)}</text></g>`;
@@ -116,7 +151,45 @@ export class BlockDiagramSvgRenderer {
       return `<text class="block-diagram-label" x="${bounds.left}" y="${bounds.top}" dominant-baseline="hanging" font-family="Arial, sans-serif" font-size="14" fill="#202124">${tspans}</text>`;
     }).join('');
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LabVIEW block diagram" viewBox="${extent.left - padding} ${extent.top - padding} ${width + padding * 2} ${height + padding * 2}" width="100%" height="${Math.max(240, height + padding * 2)}"><defs><pattern id="${gridId}" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M 20 0 H 0 V 20" fill="none" stroke="#dedede" stroke-width="1"/></pattern></defs><rect x="${extent.left - padding}" y="${extent.top - padding}" width="${width + padding * 2}" height="${height + padding * 2}" fill="#f7f7f7"/><rect x="${extent.left - padding}" y="${extent.top - padding}" width="${width + padding * 2}" height="${height + padding * 2}" fill="url(#${gridId})"/><g class="wires">${wireSvg}</g><g class="blocks">${blockSvg}</g><g class="cluster-constants">${clusterConstantSvg}</g><g class="scalar-constants">${scalarConstantSvg}</g><g class="front-panel-terminals">${frontPanelTerminalSvg}</g><g class="labels">${labelSvg}</g></svg>`;
+    return `<g class="wires">${wireSvg}</g><g class="blocks">${blockSvg}</g><g class="cluster-constants">${clusterConstantSvg}</g><g class="scalar-constants">${scalarConstantSvg}</g><g class="front-panel-terminals">${frontPanelTerminalSvg}</g><g class="labels">${labelSvg}</g>`;
+  }
+
+  private static renderStructureBlock(
+    block: BlockDiagramModel['blocks'][number],
+    subDiagrams: BlockDiagramModel[],
+    context: SvgRenderContext,
+  ): string {
+    const { bounds, className, label } = block;
+    const width = Math.max(1, bounds.right - bounds.left);
+    const height = Math.max(1, bounds.bottom - bounds.top);
+    const headerHeight = Math.min(20, height);
+    const selectorWidth = Math.max(1, Math.min(120, width - 8));
+    const selectorHeight = Math.max(1, headerHeight - 2);
+    const selectorX = bounds.left + (width - selectorWidth) / 2;
+    const selectorY = bounds.top + 1;
+    const structureId = `${context.idPrefix}-structure-${context.nextStructureId++}`;
+    const clipId = `${structureId}-clip`;
+    const clipY = bounds.top + 1;
+    const clipHeight = Math.max(0, height - 2);
+    context.clipPaths.push(
+      `<clipPath id="${clipId}"><rect x="${bounds.left + 1}" y="${clipY}" width="${Math.max(0, width - 2)}" height="${clipHeight}"/></clipPath>`,
+    );
+
+    for (let index = 1; index < subDiagrams.length; index += 1) {
+      context.switchStyles.push(
+        `#${structureId}:has(> foreignObject .diagram-frame-select [value="${index}"]:checked) > .diagram-structure-frames > .diagram-structure-frame{display:none}`,
+        `#${structureId}:has(> foreignObject .diagram-frame-select [value="${index}"]:checked) > .diagram-structure-frames > .diagram-structure-frame:nth-child(${index + 1}){display:inline}`,
+      );
+    }
+
+    const options = subDiagrams.map((_, index) =>
+      `<option value="${index}"${index === 0 ? ' selected="selected"' : ''}>Frame ${index + 1}</option>`,
+    ).join('');
+    const frames = subDiagrams.map((subDiagram) =>
+      `<g class="diagram-structure-frame"><g transform="translate(${bounds.left} ${bounds.top})">${BlockDiagramSvgRenderer.renderDiagramContents(subDiagram, context)}</g></g>`,
+    ).join('');
+
+    return `<g id="${structureId}" class="diagram-structure"><title>${BlockDiagramSvgRenderer.escapeXml(`${className}${label ? `: ${label}` : ''}`)}</title><rect x="${bounds.left}" y="${bounds.top}" width="${width}" height="${height}" rx="2" fill="#fff" stroke="#343a40" stroke-width="1.5"/><g class="diagram-structure-frames" clip-path="url(#${clipId})">${frames}</g><foreignObject x="${selectorX}" y="${selectorY}" width="${selectorWidth}" height="${selectorHeight}"><div xmlns="http://www.w3.org/1999/xhtml"><select class="diagram-frame-select" aria-label="${BlockDiagramSvgRenderer.escapeXml(`${className} diagram frame`)}">${options}</select></div></foreignObject><rect x="${bounds.left}" y="${bounds.top}" width="${width}" height="${height}" rx="2" fill="none" stroke="#343a40" stroke-width="1.5" pointer-events="none"/></g>`;
   }
 
   private static escapeXml(value: string): string {

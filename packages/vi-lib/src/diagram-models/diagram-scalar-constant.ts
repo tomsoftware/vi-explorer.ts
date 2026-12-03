@@ -61,11 +61,11 @@ export class DiagramScalarConstant extends DiagramObject {
       return null;
     }
 
-    const dco = node.findNode("bDConstDCO");
+    const dco = node.findChild("bDConstDCO");
     const ddo = dco?.children.find((child) => child.tagName === "ddo") ?? null;
     const display = ddo?.className === "stdNum" || ddo?.className === "stdString"
       ? ddo
-      : ddo?.findNode("stdNum") ?? ddo?.findNode("stdString") ?? null;
+      : ddo?.findChild("stdNum") ?? ddo?.findChild("stdString") ?? null;
     if (display == null) {
       return null;
     }
@@ -111,8 +111,8 @@ export class DiagramScalarConstant extends DiagramObject {
     kind: DiagramScalarConstantKind,
     dfds: DFDS | null,
   ): string | null {
-    const dco = node.findNode("bDConstDCO");
-    const data = dco?.findNode("DefaultData")
+    const dco = node.findChild("bDConstDCO");
+    const data = dco?.findChild("DefaultData")
       ?? dco?.children.find((child) => child instanceof HeapNodeString);
     if (data instanceof HeapNodeString) {
       const bytes = data.value.buffer;

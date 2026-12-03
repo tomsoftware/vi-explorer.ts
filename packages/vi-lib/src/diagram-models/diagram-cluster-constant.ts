@@ -37,11 +37,11 @@ export class DiagramClusterConstant extends DiagramObject {
       return null;
     }
 
-    const dco = node.findNode('bDConstDCO');
+    const dco = node.findChild('bDConstDCO');
     const ddo = dco?.children.find((child) => child.tagName === 'ddo') ?? null;
     const displayNode = ddo?.className === 'stdClust'
       ? ddo
-      : ddo?.findNode('stdClust') ?? null;
+      : ddo?.findChild('stdClust') ?? null;
     if (displayNode == null || this.readOwnBounds(displayNode) == null) {
       return null;
     }
@@ -112,8 +112,8 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   private static readFieldLabel(field: HeapNode): string {
-    for (const label of field.findNodes('label')) {
-      const value = label.findNodeType(HeapNodeString);
+    for (const label of field.findChildren('label')) {
+      const value = label.findChild('textRec')?.findNodeType(HeapNodeString) ?? null;
       if (value != null) {
         const text = value.value.asAscii.trim();
         if (text.length > 0) {

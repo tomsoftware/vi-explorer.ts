@@ -16,7 +16,12 @@ export interface DiagramPoint {
 
 export abstract class DiagramObject {
     protected static readBounds(node: HeapNode): DiagramBounds | null {
-      const rect = node.findNode('bounds');
+      const rect = node.findChild('bounds') ?? node.findNodeUntil(
+        'bounds',
+        (child) => child.tagName === 'diagramList'
+          || child.tagName === 'sequenceList'
+          || child.className === 'diag',
+      );
       if (!(rect instanceof HeapNodeRect)) {
         return null;
       }

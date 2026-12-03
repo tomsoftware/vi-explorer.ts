@@ -42,7 +42,11 @@ export class DiagramBlock extends DiagramObject {
 
   private readLabel(): string {
     for (const tagName of ['nodeName', 'name', 'methName', 'text']) {
-      const value = this.node.findNode(tagName);
+      const value = this.node.findNodeUntil(tagName, (child) =>
+        child.tagName === 'diagramList'
+        || child.tagName === 'sequenceList'
+        || child.className === 'diag',
+      );
       if (value instanceof HeapNodeString) {
         const label = value.value.asAscii.trim();
         if (label.length > 0) {

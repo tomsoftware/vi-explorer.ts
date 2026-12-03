@@ -34,6 +34,57 @@ export abstract class HeapNode {
 
   public abstract parseContent(content: HeapContentWrapper): void;
 
+  /** Finds a direct child with this tag name or class name. */
+  public findChild(tagOrClassName: string): HeapNode | null {
+    return this.children.find((child) =>
+      child.tagName === tagOrClassName || child.className === tagOrClassName,
+    ) ?? null;
+  }
+
+  /** Finds all direct children with this tag name or class name. */
+  public findChildren(tagOrClassName: string): HeapNode[] {
+    return this.children.filter((child) =>
+      child.tagName === tagOrClassName || child.className === tagOrClassName,
+    );
+  }
+
+  /** Finds the first descendant but does not search below matching boundary nodes. */
+  public findNodeUntil(
+    tagOrClassName: string,
+    isBoundary: (node: HeapNode) => boolean,
+  ): HeapNode | null {
+    for (const child of this.children) {
+      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+        return child;
+      }
+      if (isBoundary(child)) {
+        continue;
+      }
+      const nested = child.findNodeUntil(tagOrClassName, isBoundary);
+      if (nested != null) {
+        return nested;
+      }
+    }
+    return null;
+  }
+
+  /** Finds descendants but does not search below matching boundary nodes. */
+  public findNodesUntil(
+    tagOrClassName: string,
+    isBoundary: (node: HeapNode) => boolean,
+  ): HeapNode[] {
+    const found: HeapNode[] = [];
+    for (const child of this.children) {
+      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+        found.push(child);
+      }
+      if (!isBoundary(child)) {
+        found.push(...child.findNodesUntil(tagOrClassName, isBoundary));
+      }
+    }
+    return found;
+  }
+
   /** Finds the first descendant with this tag name or class name. */
   public findNode(tagOrClassName: string): HeapNode | null {
     for (const child of this.children) {

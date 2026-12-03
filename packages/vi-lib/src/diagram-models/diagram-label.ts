@@ -21,7 +21,7 @@ export class DiagramLabel extends DiagramObject {
   }
 
   private readText(): string {
-    const textRecord = this.node.findNode('textRec');
+    const textRecord = this.node.findChild('textRec');
     const value = textRecord?.findNodeType(HeapNodeString);
     return value?.value.asAscii ?? '';
   }

@@ -14,9 +14,9 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
   ) {
     super();
     this.bounds = this.requireBounds(node);
-    this.frontPanelDcoUid = node.findNode('dco')?.getUid() ?? null;
+    this.frontPanelDcoUid = node.findChild('dco')?.getUid() ?? null;
 
-    const labelNode = node.children.find((child) => child.className === 'label') ?? null;
+    const labelNode = node.findChild('label');
     this.label = DiagramFrontPanelTerminal.readLabel(labelNode);
     this.labelBounds = DiagramFrontPanelTerminal.readLabelBounds(labelNode, this.bounds);
   }
@@ -39,7 +39,7 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
   }
 
   private static readLabel(node: HeapNode | null): string {
-    const textRecord = node?.findNode('textRec');
+    const textRecord = node?.findChild('textRec');
     const value = textRecord?.findNodeType(HeapNodeString);
     return value?.value.asAscii.trim() ?? '';
   }

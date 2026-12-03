@@ -1,16 +1,28 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { BlockDiagramSvgRenderer, type ViFile } from '@tomsoftware/vi-lib';
+import {
+  BlockDiagramModel,
+  BlockDiagramSvgRenderer,
+  ViBlockDiagram,
+  type ViFile,
+} from '@tomsoftware/vi-lib';
 
 const props = defineProps<{
   vi: ViFile | null;
 }>();
 
-const diagramSvg = computed(() => {
+const rootModel = computed(() => {
   if (props.vi == null) {
-    return '';
+    return null;
   }
-  return BlockDiagramSvgRenderer.render(props.vi) ?? '';
+  const diagram = new ViBlockDiagram(props.vi);
+  return BlockDiagramModel.fromHeapTree(diagram.tree, props.vi.getDFDS());
+});
+
+const diagramSvg = computed(() => {
+  return rootModel.value == null
+    ? ''
+    : BlockDiagramSvgRenderer.renderModel(rootModel.value);
 });
 
 function downloadSvg(): void {
@@ -55,7 +67,9 @@ function downloadSvg(): void {
 <style scoped>
 .diagram-toolbar {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 0.5rem;
   padding: 0.25rem 0.5rem;
   background: #333;
 }

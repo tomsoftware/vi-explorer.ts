@@ -20,9 +20,15 @@ export class DiagramWire extends DiagramObject {
     const terminalPositions = new Map<number, DiagramPoint>();
     for (const node of elements) {
       const bounds = this.readBounds(node);
-      const terms = [...node.findNodes('term'), ...node.findNodes('fPTerm')];
+      const terms = [
+        ...node.findNodesUntil('term', DiagramWire.isDiagramBoundary),
+        ...node.findNodesUntil('fPTerm', DiagramWire.isDiagramBoundary),
+      ];
       const termRects = terms
-        .map((term) => term.findNode(term.className === 'fPTerm' ? 'bounds' : 'termBounds'))
+        .map((term) => DiagramWire.findScopedNode(
+          term,
+          term.className === 'fPTerm' ? 'bounds' : 'termBounds',
+        ))
         .filter((rect): rect is HeapNodeRect => rect instanceof HeapNodeRect);
       const minLeft = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.left)) : 0;
       const minTop = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.top)) : 0;
@@ -44,7 +50,10 @@ export class DiagramWire extends DiagramObject {
       const diagramTerms = node.className === 'term' ? [node, ...terms] : terms;
       for (const term of diagramTerms) {
         const isFrontPanelTerminal = term.className === 'fPTerm';
-        const rect = term.findNode(isFrontPanelTerminal ? 'bounds' : 'termBounds');
+        const rect = DiagramWire.findScopedNode(
+          term,
+          isFrontPanelTerminal ? 'bounds' : 'termBounds',
+        );
         let point: DiagramPoint;
         if (rect instanceof HeapNodeRect) {
           point = {
@@ -52,10 +61,16 @@ export class DiagramWire extends DiagramObject {
             y: (isFrontPanelTerminal ? 0 : baseY) + offsetY + (rect.top + rect.bottom) / 2,
           };
         } else {
-          const dco = term.findNode('bDConstDCO');
-          const ddo = dco?.children.find((child) => child.tagName === 'ddo');
-          const cluster = ddo?.className === 'stdClust' ? ddo : ddo?.findNode('stdClust');
-          const clusterBoundsNode = cluster?.children.find((child) => child.tagName === 'bounds');
+          const dco = DiagramWire.findScopedNode(term, 'bDConstDCO');
+          const ddo = dco == null ? null : DiagramWire.findScopedNode(dco, 'ddo');
+          const cluster = ddo?.className === 'stdClust'
+            ? ddo
+            : ddo == null
+              ? null
+              : DiagramWire.findScopedNode(ddo, 'stdClust');
+          const clusterBoundsNode = cluster == null
+            ? null
+            : DiagramWire.findScopedNode(cluster, 'bounds');
           const clusterBounds = clusterBoundsNode instanceof HeapNodeRect
             ? clusterBoundsNode
             : cluster?.findNodeType(HeapNodeRect);
@@ -84,7 +99,7 @@ export class DiagramWire extends DiagramObject {
   }
 
   private getRoutes(terminalPositions: ReadonlyMap<number, DiagramPoint>): DiagramPoint[][] {
-    const termList = this.node.children.find((child) => child.tagName === 'termList');
+    const termList = this.node.findChild('termList');
     const uids = (termList?.children ?? [])
       .map((term) => term.getUid())
       .filter((uid): uid is number => uid != null);
@@ -100,7 +115,7 @@ export class DiagramWire extends DiagramObject {
       return [];
     }
     const resolvedSinks = sinks.filter((sink): sink is DiagramPoint => sink != null);
-    const table = this.node.findNode('compressedWireTable');
+    const table = this.node.findChild('compressedWireTable');
     const decoded = table instanceof HeapNodeCompressedWireTable
       ? table.decode(source, resolvedSinks)
       : null;
@@ -137,5 +152,16 @@ export class DiagramWire extends DiagramObject {
       }
     }
     return [...uids];
+  }
+
+  private static isDiagramBoundary(node: HeapNode): boolean {
+    return node.tagName === 'diagramList'
+      || node.tagName === 'sequenceList'
+      || node.className === 'diag';
+  }
+
+  private static findScopedNode(node: HeapNode, tagOrClassName: string): HeapNode | null {
+    return node.findChild(tagOrClassName)
+      ?? node.findNodeUntil(tagOrClassName, DiagramWire.isDiagramBoundary);
   }
 }
