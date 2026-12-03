@@ -2,6 +2,7 @@ import { BlockDiagramModel } from './diagram-models/block-diagram-model';
 import type { HeapNode } from './heap-storage/heap-node';
 import { ViBlockDiagram } from './vi-block-diagram';
 import type { ViFile } from './vi-file';
+import type { DFDS } from './container/dfds';
 
 /** Renders the high-level block-diagram model as SVG. */
 export class BlockDiagramSvgRenderer {
@@ -9,12 +10,12 @@ export class BlockDiagramSvgRenderer {
 
   public static render(vi: ViFile): string | null {
     const diagram = new ViBlockDiagram(vi);
-    return BlockDiagramSvgRenderer.renderTree(diagram.tree);
+    return BlockDiagramSvgRenderer.renderTree(diagram.tree, vi.getDFDS());
   }
 
   /** Renders a parsed heap tree as an SVG block diagram. */
-  public static renderTree(tree: HeapNode[]): string | null {
-    const model = BlockDiagramModel.fromHeapTree(tree);
+  public static renderTree(tree: HeapNode[], dfds: DFDS | null = null): string | null {
+    const model = BlockDiagramModel.fromHeapTree(tree, dfds);
     if (model == null) {
       return null;
     }

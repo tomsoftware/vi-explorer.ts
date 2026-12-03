@@ -24,6 +24,7 @@ describe('VCTP parsing', () => {
     expect(terminalTypeDef.terminalPattern).toBe(19);
     expect(terminalTypeDef.terminalRotation).toBe(1);
     expect(terminalTypeDef.terminalFlip).toBe(0);
+    expect(vi.getVCTP().toXmlForType(terminalTypeDef)).toContain("<Type index='12' type='Terminal'");
   });
 
 });

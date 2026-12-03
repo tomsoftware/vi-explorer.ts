@@ -6,6 +6,7 @@ import { DiagramLabel } from './diagram-label';
 import { DiagramBounds, DiagramObject } from './diagram-object';
 import { DiagramScalarConstant } from './diagram-scalar-constant';
 import { DiagramWire } from './diagram-wire';
+import { DFDS } from '../container/dfds';
 
 
 /** Projects the parsed heap tree into render-ready block-diagram elements. */
@@ -18,7 +19,7 @@ export class BlockDiagramModel extends DiagramObject {
   public readonly wires: DiagramWire[];
   public readonly extent: DiagramBounds;
 
-  public constructor(diagram: HeapNode) {
+  public constructor(diagram: HeapNode, dfds: DFDS | null = null) {
     super();
 
     const elements = BlockDiagramModel.getDiagramElements(diagram);
@@ -52,7 +53,7 @@ export class BlockDiagramModel extends DiagramObject {
         ? [element]
         : element.findNodes('term');
       return terms
-        .map((term) => DiagramScalarConstant.fromHeapNode(term, origin))
+        .map((term) => DiagramScalarConstant.fromHeapNode(term, origin, dfds))
         .filter((constant): constant is DiagramScalarConstant => constant != null);
     });
 
@@ -78,9 +79,9 @@ export class BlockDiagramModel extends DiagramObject {
     );
   }
 
-  public static fromHeapTree(tree: HeapNode[]): BlockDiagramModel | null {
+  public static fromHeapTree(tree: HeapNode[], dfds: DFDS | null = null): BlockDiagramModel | null {
     const diagram = BlockDiagramModel.findDiagram(tree);
-    return diagram == null ? null : new BlockDiagramModel(diagram);
+    return diagram == null ? null : new BlockDiagramModel(diagram, dfds);
   }
 
   private static findDiagram(nodes: HeapNode[]): HeapNode | null {

@@ -8,6 +8,7 @@ import Modal from './modal.vue';
 import ParsingLogView from './parsing-log-view.vue';
 import BlockDiagramView from './block-diagram-view.vue';
 import BlockDiagramRawView from './block-diagram-raw-view.vue';
+import DfdsView from './dfds-view.vue';
 
 const props = defineProps<{
   filePath: string;
@@ -30,6 +31,7 @@ const showResourceTableModal = ref<boolean>(false);
 const showParsingLogModal = ref<boolean>(false);
 const showBlockDiagramModal = ref<boolean>(false);
 const showBlockDiagramRawModal = ref<boolean>(false);
+const showDfdsModal = ref<boolean>(false);
 const size = ref<number | null>(null);
 const img = ref<string | null>(null);
 const imgTerminal = ref<string | null>(null);
@@ -200,6 +202,7 @@ function toViFile(o: any) {
       <button @click="showParsingLogModal=true">Parsing log</button>
       <button @click="showBlockDiagramModal=true">Block Diagram</button>
       <button @click="showBlockDiagramRawModal=true">Block Diagram (Raw)</button>
+      <button @click="showDfdsModal=true">DFDS Viewer</button>
     </div>
 
     <Modal
@@ -245,6 +248,15 @@ function toViFile(o: any) {
       @on-close="showBlockDiagramRawModal = false"
     >
       <BlockDiagramRawView :vi="toViFile(vi)" />
+    </Modal>
+
+    <Modal
+      v-if="vi"
+      title="DFDS - Default Data"
+      :show="showDfdsModal"
+      @on-close="showDfdsModal = false"
+    >
+      <DfdsView :vi="toViFile(vi)" />
     </Modal>
 
   </div>

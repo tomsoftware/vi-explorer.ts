@@ -41,6 +41,11 @@ export class VCTP {
     return this.objects[index] ?? null;
   }
 
+  /** Serializes one type definition using the same XML format as the full VCTP tree. */
+  public toXmlForType(type: VCTPObjectBase): string {
+    return type.toXml(0, this.objects);
+  }
+
   /** Parse a map of "index <-> id" */
   private parseIdList(reader: ViDataReader) {
 

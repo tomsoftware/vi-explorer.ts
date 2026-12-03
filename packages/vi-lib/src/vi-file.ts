@@ -13,6 +13,8 @@ import { LIBN } from './container/libn';
 import { VCTPObjectTerminal } from './vctp-parsing/vctp-object-terminal';
 import { LogManager, ViDataReader } from './vi-data-reader';
 import { ViBlockDiagram } from './vi-block-diagram';
+import { DFDS } from './container/dfds';
+import { TM80 } from './container/tm80';
 
 export class ViFile {
   private static logging = new Logger('ViFile');
@@ -22,6 +24,8 @@ export class ViFile {
   private readonly viSaveRecord: ViSaveRecord;
   public readonly logManager: LogManager;
   private vctp: VCTP | null = null;
+  private tm80: TM80 | null | undefined;
+  private dfds: DFDS | null | undefined;
 
   /** Return the internals file name of the VI */
   public get fileName(): ByteString {
@@ -147,6 +151,51 @@ export class ViFile {
     const reader = container?.getReader(true) ?? null;
     this.vctp = new VCTP(reader, this.version);
     return this.vctp;
+  }
+
+  /** Returns the VI's default-data type map. */
+  public getTM80(): TM80 | null {
+    if (this.tm80 !== undefined) {
+      return this.tm80;
+    }
+
+    const resource = this.resources.getResourceByName('TM80');
+    if (resource == null) {
+      this.tm80 = null;
+      return null;
+    }
+
+    const isCompressed = this.version.compareTo(10, 0) >= 0;
+    const reader = resource.getReader(isCompressed);
+    this.tm80 = reader == null ? null : new TM80(reader);
+    return this.tm80;
+  }
+
+  /** Returns parsed values from the VI's default-data space. */
+  public getDFDS(): DFDS | null {
+    if (this.dfds !== undefined) {
+      return this.dfds;
+    }
+
+    if (this.version.compareTo(8, 6) < 0) {
+      ViFile.logging.warn('DFDS values require VCTP type descriptors available in LabVIEW 8.6 and newer');
+      this.dfds = null;
+      return null;
+    }
+
+    const resource = this.resources.getResourceByName('DFDS');
+    const tm80 = this.getTM80();
+    if (resource == null || tm80 == null) {
+      this.dfds = null;
+      return null;
+    }
+
+    const isCompressed = this.version.compareTo(8, 0) >= 0;
+    const reader = resource.getReader(isCompressed);
+    this.dfds = reader == null
+      ? null
+      : new DFDS(reader, tm80, this.getVCTP(), this.version);
+    return this.dfds;
   }
 
   /** Returns the type definition of the Terminal/Connector of this VI */

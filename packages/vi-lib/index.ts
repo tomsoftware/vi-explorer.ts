@@ -12,6 +12,10 @@ export * from './src/vi-save-record';
 export * from './src/vi-version';
 export * from './src/container/linked-object-container';
 export * from './src/container/vctp';
+export * from './src/container/dfds';
+export * from './src/container/tm80';
+export * from './src/vctp-parsing/vctp-object-base';
+export * from './src/vctp-parsing/vctp-types';
 export * from './src/terminal-pattern';
 
 export * from './src/link-obj-refs/link-object-factory';
