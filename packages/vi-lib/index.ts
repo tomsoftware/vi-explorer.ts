@@ -30,9 +30,13 @@ export * from './src/utils/md5';
 
 export * from './src/vi-block-diagram';
 export * from './src/diagram-models/block-diagram-model';
+export * from './src/diagram-models/base-sub-diagram';
 export * from './src/diagram-models/diagram-block';
+export * from './src/diagram-models/diagram-case-structure';
 export * from './src/diagram-models/diagram-cluster-constant';
+export * from './src/diagram-models/diagram-flat-sequence';
 export * from './src/diagram-models/diagram-front-panel-terminal';
+export * from './src/diagram-models/diagram-for-loop';
 export * from './src/diagram-models/diagram-label';
 export * from './src/diagram-models/diagram-scalar-constant';
 export * from './src/diagram-models/diagram-wire';

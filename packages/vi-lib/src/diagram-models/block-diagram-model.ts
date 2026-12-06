@@ -7,6 +7,10 @@ import { DiagramBounds, DiagramObject, DiagramPoint } from './diagram-object';
 import { DiagramScalarConstant } from './diagram-scalar-constant';
 import { DiagramWire } from './diagram-wire';
 import { DFDS } from '../container/dfds';
+import { BaseSubDiagram } from './base-sub-diagram';
+import { DiagramCaseStructure } from './diagram-case-structure';
+import { DiagramFlatSequence } from './diagram-flat-sequence';
+import { DiagramForLoop } from './diagram-for-loop';
 
 
 /** Projects the parsed heap tree into render-ready block-diagram elements. */
@@ -17,7 +21,7 @@ export class BlockDiagramModel extends DiagramObject {
   public readonly frontPanelTerminals: DiagramFrontPanelTerminal[];
   public readonly labels: DiagramLabel[];
   public readonly wires: DiagramWire[];
-  public readonly subDiagrams: BlockDiagramModel[];
+  public readonly subDiagrams: BaseSubDiagram[];
   public readonly extent: DiagramBounds;
 
   public constructor(
@@ -77,8 +81,13 @@ export class BlockDiagramModel extends DiagramObject {
       .map((element) => DiagramLabel.fromHeapNode(element))
       .filter((label): label is DiagramLabel => label != null);
 
-    this.wires = BlockDiagramModel.getWires(node, elements, externalTerminalPositions);
     this.subDiagrams = BlockDiagramModel.getSubDiagrams(elements, dfds);
+    this.wires = BlockDiagramModel.getWires(
+      node,
+      elements,
+      externalTerminalPositions,
+      this.subDiagrams,
+    );
     this.extent = BlockDiagramModel.getExtent(
       this.blocks,
       this.clusterConstants,
@@ -117,8 +126,8 @@ export class BlockDiagramModel extends DiagramObject {
   private static getSubDiagrams(
     elements: HeapNode[],
     dfds: DFDS | null,
-  ): BlockDiagramModel[] {
-    const subDiagrams: BlockDiagramModel[] = [];
+  ): BaseSubDiagram[] {
+    const subDiagrams: BaseSubDiagram[] = [];
     for (const element of elements) {
       const diagramList = element.findChild('diagramList');
       const sequenceList = element.findChild('sequenceList');
@@ -126,32 +135,37 @@ export class BlockDiagramModel extends DiagramObject {
         continue;
       }
 
-      const externalTerminalPositions = BlockDiagramModel.getSubDiagramTerminalPositions(element);
-      if (diagramList != null) {
-        const frames = diagramList.findChildren('diag');
-        frames.forEach((frame, index) => {
-          subDiagrams.push(new BlockDiagramModel(
-            frame,
-            dfds,
-            `${element.className ?? 'Structure'} — frame ${index + 1}`,
+      const candidateFrameNodes = sequenceList == null
+        ? diagramList?.findChildren('diag') ?? []
+        : sequenceList.children;
+      const frameEntries = candidateFrameNodes.flatMap((frameNode, index) => {
+        const frameDiagram = sequenceList == null
+          ? frameNode
+          : frameNode.findChild('diagramList')?.findChild('diag') ?? null;
+        return frameDiagram == null
+          ? []
+          : [{ frameNode, frameDiagram, index }];
+      });
+      const frameNodes = frameEntries.map(({ frameNode }) => frameNode);
+      const frameDiagrams = frameEntries.map(({ frameNode, frameDiagram, index }) =>
+        new BlockDiagramModel(
+          frameDiagram,
+          dfds,
+          `${element.className ?? 'Structure'} — frame ${index + 1}`,
+          element,
+          BlockDiagramModel.getSubDiagramTerminalPositions(
             element,
-            externalTerminalPositions,
-          ));
-        });
-      }
+            sequenceList == null ? null : frameNode,
+          ),
+        ),
+      );
 
-      for (const [index, frame] of (sequenceList?.children ?? []).entries()) {
-        const frameDiagramList = frame.findChild('diagramList');
-        const frameDiagram = frameDiagramList?.findChild('diag');
-        if (frameDiagram != null) {
-          subDiagrams.push(new BlockDiagramModel(
-            frameDiagram,
-            dfds,
-            `${element.className ?? 'Structure'} — frame ${index + 1}`,
-            element,
-            externalTerminalPositions,
-          ));
-        }
+      if (element.className === 'forLoop' || element.className === 'whileLoop') {
+        subDiagrams.push(new DiagramForLoop(element, frameNodes, frameDiagrams));
+      } else if (element.className === 'flatSequence' || sequenceList != null) {
+        subDiagrams.push(new DiagramFlatSequence(element, frameNodes, frameDiagrams));
+      } else {
+        subDiagrams.push(new DiagramCaseStructure(element, frameNodes, frameDiagrams));
       }
     }
     return subDiagrams;
@@ -163,15 +177,33 @@ export class BlockDiagramModel extends DiagramObject {
       || node.className === 'diag';
   }
 
-  private static getSubDiagramTerminalPositions(element: HeapNode): Map<number, DiagramPoint> {
+  private static getSubDiagramTerminalPositions(
+    element: HeapNode,
+    sequenceFrame: HeapNode | null = null,
+  ): Map<number, DiagramPoint> {
     const bounds = BlockDiagramModel.readBounds(element);
-    if (bounds == null) {
-      return new Map();
+    const positions = new Map<number, DiagramPoint>();
+    if (bounds != null) {
+      for (const [uid, point] of DiagramWire.getTerminalPositions([element])) {
+        positions.set(uid, { x: point.x - bounds.left, y: point.y - bounds.top });
+      }
     }
 
-    return new Map([...DiagramWire.getTerminalPositions([element])].map(([uid, point]) => [
+    if (sequenceFrame != null) {
+      for (const [uid, point] of BlockDiagramModel.getSequenceFrameTerminalPositions(sequenceFrame)) {
+        positions.set(uid, point);
+      }
+    }
+
+    return positions;
+  }
+
+  private static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, DiagramPoint> {
+    const bounds = BlockDiagramModel.readBounds(frameNode);
+    const origin = bounds ?? { left: 0, top: 0 };
+    return new Map([...DiagramWire.getTerminalPositions([frameNode])].map(([uid, point]) => [
       uid,
-      { x: point.x - bounds.left, y: point.y - bounds.top },
+      { x: point.x - origin.left, y: point.y - origin.top },
     ]));
   }
 
@@ -179,11 +211,32 @@ export class BlockDiagramModel extends DiagramObject {
     diagram: HeapNode,
     elements: HeapNode[],
     externalTerminalPositions: ReadonlyMap<number, DiagramPoint>,
+    subDiagrams: BaseSubDiagram[],
   ): DiagramWire[] {
     const terminalPositions = new Map(externalTerminalPositions);
     for (const [uid, point] of DiagramWire.getTerminalPositions(elements)) {
       terminalPositions.set(uid, point);
     }
+    for (const subDiagram of subDiagrams) {
+      if (!(subDiagram instanceof DiagramFlatSequence)) {
+        continue;
+      }
+
+      const bounds = BlockDiagramModel.readBounds(subDiagram.ownerNode);
+      if (bounds == null) {
+        continue;
+      }
+      subDiagram.frameNodes.forEach((frameNode, index) => {
+        const offset = subDiagram.frameOffsets[index] ?? { x: 0, y: 0 };
+        for (const [uid, point] of BlockDiagramModel.getSequenceFrameTerminalPositions(frameNode)) {
+          terminalPositions.set(uid, {
+            x: bounds.left + offset.x + point.x,
+            y: bounds.top + offset.y + point.y,
+          });
+        }
+      });
+    }
+
     const signalList = diagram.findChild('signalList');
     const wires: DiagramWire[] = [];
     for (const signal of signalList?.children ?? []) {

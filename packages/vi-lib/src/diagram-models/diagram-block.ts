@@ -1,4 +1,5 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DiagramBounds, DiagramObject } from "./diagram-object";
 
@@ -12,6 +13,7 @@ export class DiagramBlock extends DiagramObject {
   public readonly bounds: DiagramBounds;
   public readonly label: string;
   public readonly node: HeapNode;
+  public readonly primResId: number | null;
 
   public get className() {
     return this.node.className ?? '';
@@ -22,6 +24,10 @@ export class DiagramBlock extends DiagramObject {
     this.node = node;
     this.bounds = this.requireBounds(node);
     this.label = this.readLabel();
+    const primResId = node.findChild('primResID');
+    this.primResId = primResId instanceof HeapNodeStdInt
+      ? primResId.value
+      : null;
   }
 
   public static fromHeapNode(node: HeapNode): DiagramBlock | null {
