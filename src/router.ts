@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, RouteLocationNormalizedGeneric } from 'vue-router'
 import RootPage from './pages/root-page.vue'
 import ContainerView from './pages/container-view.vue'
+import CompareResourceView from './pages/compare-resource-view.vue'
 import { HttpFileProvider, LocalFileProvider, VirtualFS } from '@tomsoftware/virtual-fs';
 
 const localProvider = new LocalFileProvider();
@@ -34,6 +35,15 @@ export const router = createRouter({
       path: (route.query.path as string) ?? '',
       fsPromise,
      })
+  },{
+    path: '/compare-resource-view',
+    name: 'compare-resource-view',
+    component: CompareResourceView,
+    props: (route: RouteLocationNormalizedGeneric) => ({
+      path: (route.query.path as string) ?? '',
+      directory: (route.query.directory as string) ?? '',
+      fsPromise,
+    })
   },
   ]
 });

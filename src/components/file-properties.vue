@@ -18,6 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'open', path: string): void
   (e: 'open-container', path: string): void
+  (e: 'compare-resources', path: string): void
   (e: 'close'): void
 }>();
 
@@ -151,6 +152,10 @@ function openContainerView() {
   emit('open-container', props.filePath)
 }
 
+function compareResources() {
+  emit('compare-resources', props.filePath)
+}
+
 function closeView() {
   emit('close')
 }
@@ -203,6 +208,7 @@ function toViFile(o: any) {
       <button @click="showBlockDiagramModal=true">Block Diagram</button>
       <button @click="showBlockDiagramRawModal=true">Block Diagram (Raw)</button>
       <button @click="showDfdsModal=true">DFDS Viewer</button>
+      <button @click="compareResources">Compare Resources</button>
     </div>
 
     <Modal

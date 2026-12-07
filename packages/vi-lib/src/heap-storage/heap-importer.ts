@@ -128,6 +128,7 @@ export class HeapImporter {
 
   /** parse the heap format to a tree of HeapNode */
   private parse(container: ViDataReader, data: ViDataReader, formatVersion: HeapFileVersion): void {
+    let classCounter = 0;
     let parent: HeapNode | null = null;
     let parents = new Map<HeapNode, HeapNode>();
 
@@ -183,19 +184,28 @@ export class HeapImporter {
         }
 
         for (let index = 0; index < attributeCount; index++) {
-          const attributeId = container.readVariableInt124('heap.attribute.id') as SL_SYSTEM_ATTRIB_TAGS;
-
+          let attributeId = container.readVariableInt124('heap.attribute.id') as SL_SYSTEM_ATTRIB_TAGS;
+ 
           let value: number;
           if (formatVersion === HeapFileVersion.C) {
-            if (attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid) {
+            if (index === 0) {
               // ignore IDs
-              value = 1;
+              value = container.readVariableInt24('heap.attribute.value');
             }
             else {
               // Version C keeps the first attribute value inline and stores the rest in its data section.
-              value = container.readVariableInt24('data.attribute.value');
+              if ((attributeId as number === -8)) {
+                classCounter++;
+                value = classCounter; 
+                attributeId = SL_SYSTEM_ATTRIB_TAGS.SL__uid;
+              } else  if ((attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid)) {
+                classCounter++;
+                classCounter = value = classCounter + data.readVariableInt24('data.attribute.value@uid+' + classCounter);
+              }
+              else {
+                value = data.readVariableUInt124('data.attribute.value');
+              }
             }
-
           }
           else {
             // Version.B
@@ -207,9 +217,8 @@ export class HeapImporter {
         }
       }
 
-      const dataSource = formatVersion === HeapFileVersion.C ? container : container;
-      const content = new HeapContentWrapper(contentDataType, dataSource, offset);
-      node.parseContent(content);
+      const content = new HeapContentWrapper(contentDataType, container, offset);
+      node.parseContent(content, data, formatVersion);
 
       if (scopeInfo === HeapNodeScope.TagOpen) {
         parent = node;

@@ -1,6 +1,7 @@
 import { HeapNodeConstants } from "./heap-node-constants";
 import { HeapContentWrapper } from "./heap-content-wrapper";
 import { HeapAttribute, SL_SYSTEM_ATTRIB_TAGS } from "./heap-attribute";
+import { ViDataReader } from "../vi-data-reader";
 
 export enum HeapFileVersion {
   A,
@@ -21,7 +22,7 @@ export abstract class HeapNode {
   public readonly tagId: number;
   public readonly tagName: string;
   public readonly scopeInfo: number;
-  public readonly offset: number;
+  //public readonly offset: number;
   public readonly attributes = new Array<HeapAttribute>();
   public readonly children: HeapNode[] = [];
 
@@ -29,10 +30,10 @@ export abstract class HeapNode {
     this.tagId = tagId;
     this.tagName = HeapNodeConstants.getFieldNameByTypeId(tagId);
     this.scopeInfo = scopeInfo;
-    this.offset = offset;
+    //this.offset = offset;
   }
 
-  public abstract parseContent(content: HeapContentWrapper): void;
+  public abstract parseContent(content: HeapContentWrapper, data: ViDataReader, formatVersion: HeapFileVersion): void;
 
   /** Finds a direct child with this tag name or class name. */
   public findChild(tagOrClassName: string): HeapNode | null {

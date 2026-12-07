@@ -1,6 +1,7 @@
-import { HeapNode } from './heap-node';
+import { HeapFileVersion, HeapNode } from './heap-node';
 import { HeapContentWrapper } from './heap-content-wrapper';
 import { Logger } from '@tomsoftware/logger';
+import { ViDataReader } from '../vi-data-reader';
 
 /** Parses a rectangle */
 export class HeapNodeRect extends HeapNode {
@@ -10,17 +11,33 @@ export class HeapNodeRect extends HeapNode {
   public right = 0;
   public bottom = 0;
 
-  public parseContent(content: HeapContentWrapper): void {
-    if (content.length !== 8) {
-      HeapNodeRect.logging.error('Unable to parse Rect-Content - Size mismatch: ' + content.length + ' @ "' + this.tagName + '" pos: ' + content.objectHeaderOffset);
-      return;
+  public parseContent(content: HeapContentWrapper, data: ViDataReader, formatVersion: HeapFileVersion): void {
+
+    if (formatVersion === HeapFileVersion.C) {
+      const reader = data;
+
+      const top = reader.readInt16('Rect.top');
+      const left = reader.readInt16('Rect.left');
+
+      this.top = top;
+      this.left = left;
+      this.bottom = reader.readInt16('Rect.bottom') + top;
+      this.right = reader.readInt16('Rect.right') + left;
+
     }
+    else {
+      if (content.length !== 8) {
+        HeapNodeRect.logging.error('Unable to parse Rect-Content - Size mismatch: ' + content.length + ' @ "' + this.tagName + '" pos: ' + content.objectHeaderOffset);
+        return;
+      }
 
-    const reader = content.getReader();
+      const reader = content.getReader();
+      this.top = reader.readInt16('Rect.top');
+      this.left = reader.readInt16('Rect.left');
+      this.bottom = reader.readInt16('Rect.bottom');
+      this.right = reader.readInt16('Rect.right');
+    }
+    
 
-    this.top = reader.readInt16('Rect.top');
-    this.left = reader.readInt16('Rect.left');
-    this.bottom = reader.readInt16('Rect.bottom');
-    this.right = reader.readInt16('Rect.right');
   }
 }

@@ -22,7 +22,10 @@ export class HeapContentWrapper {
   private readonly reader: ViDataReader | null;
   public readonly length: number;
 
-  public constructor(contentDataType: HeapContentDataType, container: ViDataReader, objectHeaderOffset: number) {
+  public constructor(
+    contentDataType: HeapContentDataType,
+    container: ViDataReader,
+    objectHeaderOffset: number) {
     this.contentDataType = contentDataType;
     this.objectHeaderOffset = objectHeaderOffset;
 

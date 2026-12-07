@@ -152,6 +152,13 @@ const router = useRouter();
 function onOpenContainer(p: string) {
   router.push({ name: 'container-view', query: { path: p } });
 }
+
+function onCompareResources(p: string) {
+  router.push({
+    name: 'compare-resource-view',
+    query: { path: p, directory: path.value }
+  });
+}
 </script>
 
 <template>
@@ -208,6 +215,7 @@ function onOpenContainer(p: string) {
           :fsPromise="fsPromise"
           @open="onOpenFile"
           @open-container="onOpenContainer"
+          @compare-resources="onCompareResources"
           @close="showProperties = false"
         />
       </div>
