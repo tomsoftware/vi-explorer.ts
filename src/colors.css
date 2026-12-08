@@ -1,5 +1,6 @@
 :root {
   --color-background: Canvas;
+  --color-foreground: CanvasText;
   --color-background-subtle: color-mix(in srgb, CanvasText 7%, Canvas);
   --color-background-emphasized: color-mix(in srgb, CanvasText 10%, Canvas);
   --color-modal-backdrop: color-mix(in srgb, CanvasText 35%, transparent);
