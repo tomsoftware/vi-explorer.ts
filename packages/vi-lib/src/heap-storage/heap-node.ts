@@ -147,4 +147,50 @@ export abstract class HeapNode {
     return attribute?.value ?? null;
   }
 
+  public parseAttributesC(container: ViDataReader, data: ViDataReader, importerContext: HeapImporterContext): void {
+    const attributeCount = container.readVariableUInt124('heap.attributes.count');
+
+    if (attributeCount > container.leftLength()) {
+      throw new RangeError(`Heap attribute count ${attributeCount} exceeds remaining input at offset`);
+    }
+
+    for (let index = 0; index < attributeCount; index++) {
+      let attributeId = container.readVariableInt124('heap.attribute.id') as SL_SYSTEM_ATTRIB_TAGS;
+      let value: number;
+
+      if (attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__class) {
+        // class-types are stored as values in container
+        value = container.readVariableInt24('heap.attribute.value@class');
+      }
+      else if ((attributeId as number === -8)) {
+        // type Id that just increments the value of the last ID
+        value = importerContext.getNextUuid(); 
+        attributeId = SL_SYSTEM_ATTRIB_TAGS.SL__uid;
+      } else  if ((attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid)) {
+        const dataValue = data.readVariableInt24('data.attribute.value@uid')
+        value = importerContext.getNextUuidWithDelta(dataValue);
+      }
+      else {
+        value = container.readVariableInt24('heap.attribute.value@?????');
+      }
+
+      this.attributes.push(new HeapAttribute(attributeId, value));
+    }
+  }
+
+
+  public parseAttributesB(container: ViDataReader): void {
+    const attributeCount = container.readVariableUInt124('heap.attributes.count');
+    if (attributeCount > container.leftLength()) {
+      throw new RangeError(`Heap attribute count ${attributeCount} exceeds remaining input`);
+    }
+
+    for (let index = 0; index < attributeCount; index++) {
+      let attributeId = container.readVariableInt124('heap.attribute.id') as SL_SYSTEM_ATTRIB_TAGS;
+      const value = container.readVariableInt24('heap.attribute.value');
+
+      this.attributes.push(new HeapAttribute(attributeId, value));
+    }
+  }
+
 }

@@ -42,6 +42,7 @@ export * from './src/diagram-models/diagram-scalar-constant';
 export * from './src/diagram-models/diagram-wire';
 export * from './src/diagram-models/diagram-object';
 export * from './src/block-diagram-svg-renderer';
+
 export * from './src/heap-storage/heap-node';
 export * from './src/heap-storage/heap-node-generic';
 export * from './src/heap-storage/heap-node-compressed-wire-table';
@@ -56,3 +57,4 @@ export * from './src/heap-storage/heap-node-td-data-fill';
 export * from './src/heap-storage/heap-node-td-data-fill-leaf';
 export * from './src/heap-storage/heap-node-type-id';
 export * from './src/heap-storage/heap-importer';
+export * from './src/heap-storage/heap-importer-context';

@@ -12,7 +12,10 @@ export class HeapNodeRect extends HeapNode {
   public right = 0;
   public bottom = 0;
 
-  public override parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void {
+  public override parseContent(
+    content: HeapContentWrapper,
+    data: ViDataReader,
+    context: HeapImporterContext): void {
 
     if (context.isVersionC) {
       const reader = data;

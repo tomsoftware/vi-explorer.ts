@@ -16,6 +16,7 @@ import { HeapNodeGeneric } from './heap-node-generic';
 import { HeapNodeCompressedWireTable } from './heap-node-compressed-wire-table';
 import { HeapAttribute, SL_SYSTEM_ATTRIB_TAGS } from './heap-attribute';
 import { HeapFileVersion, HeapImporterContext, HeapNodeScope } from './heap-importer-context';
+import { Context } from 'node:vm';
 
 interface HeapReaders {
   containerReader: ViDataReader;
@@ -179,39 +180,11 @@ export class HeapImporter {
       }
 
       if (hasAttributes !== 0) {
-        const attributeCount = container.readVariableUInt124('heap.attributes.count');
-        if (attributeCount > container.leftLength()) {
-          throw new RangeError(`Heap attribute count ${attributeCount} exceeds remaining input at offset ${offset}`);
+        if (importerContext.isVersionC) {
+          node.parseAttributesC(container, data, importerContext);
         }
-
-        for (let index = 0; index < attributeCount; index++) {
-          let attributeId = container.readVariableInt124('heap.attribute.id') as SL_SYSTEM_ATTRIB_TAGS;
- 
-          let value: number;
-          if (formatVersion === HeapFileVersion.C) {
-            if (attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__class) {
-              // class-types are stored as values in container
-              value = container.readVariableInt24('heap.attribute.value@class');
-            }
-            else if ((attributeId as number === -8)) {
-              // type Id that just increments the value of the last ID
-              value = importerContext.getNextUuid(); 
-              attributeId = SL_SYSTEM_ATTRIB_TAGS.SL__uid;
-            } else  if ((attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid)) {
-              const dataValue = data.readVariableInt24('data.attribute.value@uid')
-              value = importerContext.getNextUuidWithDelta(dataValue);
-            }
-            else {
-              value = container.readVariableInt24('heap.attribute.value@?????');
-            }
-            
-          }
-          else {
-            // Version.B
-            value = container.readVariableInt24('heap.attribute.value');
-          }
-
-          node.attributes.push(new HeapAttribute(attributeId, value));
+        else {
+          node.parseAttributesB(container);
         }
       }
 
@@ -223,6 +196,7 @@ export class HeapImporter {
       }
     }
   }
+
 
   private static createNode(tagId: number, scopeInfo: number, offset: number, parent: HeapNode | null, parents: Map<HeapNode, HeapNode>): HeapNode {
     const tagName = HeapNodeConstants.getFieldNameByTypeId(tagId);
