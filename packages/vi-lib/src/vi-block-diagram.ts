@@ -1,6 +1,7 @@
-import { HeapFileVersion, HeapNode } from "./heap-storage/heap-node";
+import { HeapNode } from "./heap-storage/heap-node";
 import { HeapImporter } from "./heap-storage/heap-importer";
 import { ViFile } from "./vi-file";
+import { HeapFileVersion } from "../dist";
 
 export class ViBlockDiagram {
   public tree: HeapNode[] = [];

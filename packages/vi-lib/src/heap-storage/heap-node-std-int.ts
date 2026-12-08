@@ -1,6 +1,8 @@
 import { HeapNode } from './heap-node';
 import { HeapContentWrapper } from './heap-content-wrapper';
 import { Logger } from '@tomsoftware/logger';
+import { ViDataReader } from '../vi-data-reader';
+import { HeapImporterContext } from './heap-importer-context';
 
 /** Parses a variable-width, big-endian signed integer value. */
 export class HeapNodeStdInt extends HeapNode {
@@ -8,7 +10,7 @@ export class HeapNodeStdInt extends HeapNode {
 
   public value = 0;
 
-  public override parseContent(content: HeapContentWrapper): void {
+  public override parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void {
     if (!content.hasReader) {
       HeapNodeStdInt.logging.error('Unable to parse Int-Content - Content is empty!');
       return;
@@ -19,15 +21,6 @@ export class HeapNodeStdInt extends HeapNode {
       return;
     }
     
-    const bytes = content.getBytes('content-int-data');
-
-    let value = bytes[0];
-    for (let index = 1; index < bytes.length; index++) {
-      value = (value << 8) | bytes[index];
-    }
-    if ((bytes[0] & 0x80) !== 0) {
-      value -= 1 << (bytes.length * 8);
-    }
-    this.value = value;
+    this.value = content.readStdInt();
   }
 }

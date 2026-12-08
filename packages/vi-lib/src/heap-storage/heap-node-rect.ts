@@ -1,7 +1,8 @@
-import { HeapFileVersion, HeapNode } from './heap-node';
+import { HeapNode } from './heap-node';
 import { HeapContentWrapper } from './heap-content-wrapper';
 import { Logger } from '@tomsoftware/logger';
 import { ViDataReader } from '../vi-data-reader';
+import { HeapImporterContext } from './heap-importer-context';
 
 /** Parses a rectangle */
 export class HeapNodeRect extends HeapNode {
@@ -11,9 +12,9 @@ export class HeapNodeRect extends HeapNode {
   public right = 0;
   public bottom = 0;
 
-  public parseContent(content: HeapContentWrapper, data: ViDataReader, formatVersion: HeapFileVersion): void {
+  public override parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void {
 
-    if (formatVersion === HeapFileVersion.C) {
+    if (context.isVersionC) {
       const reader = data;
 
       const top = reader.readInt16('Rect.top');

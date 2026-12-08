@@ -86,6 +86,26 @@ export class HeapContentWrapper {
     return false;
   }
 
+  /** read a standard integer value from this content */
+  public readStdInt(): number {
+    if (this.length === 0) {
+      // this can be a regular 0
+      return 0;
+    }
+    
+    const bytes = this.getBytes('content-int-data');
+
+    let value = bytes[0];
+    for (let index = 1; index < bytes.length; index++) {
+      value = (value << 8) | bytes[index];
+    }
+    if ((bytes[0] & 0x80) !== 0) {
+      value -= 1 << (bytes.length * 8);
+    }
+    return value;
+  }
+
+
   /** returns the number of bytes this content uses in file */
   private static parseLength(contentDataType: HeapContentDataType, container: ViDataReader): number {
     switch (contentDataType) {

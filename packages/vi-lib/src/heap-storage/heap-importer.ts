@@ -1,6 +1,6 @@
 import { Logger } from '@tomsoftware/logger';
 import { ViDataReader } from '../vi-data-reader';
-import { HeapFileVersion, HeapNode, HeapNodeScope } from './heap-node';
+import { HeapNode } from './heap-node';
 import { HeapContentDataType, HeapContentWrapper } from './heap-content-wrapper';
 import { HeapNodeConstants } from './heap-node-constants';
 import { HeapNodeBool } from './heap-node-bool';
@@ -15,6 +15,7 @@ import { HeapNodeTypeId } from './heap-node-type-id';
 import { HeapNodeGeneric } from './heap-node-generic';
 import { HeapNodeCompressedWireTable } from './heap-node-compressed-wire-table';
 import { HeapAttribute, SL_SYSTEM_ATTRIB_TAGS } from './heap-attribute';
+import { HeapFileVersion, HeapImporterContext, HeapNodeScope } from './heap-importer-context';
 
 interface HeapReaders {
   containerReader: ViDataReader;
@@ -128,7 +129,7 @@ export class HeapImporter {
 
   /** parse the heap format to a tree of HeapNode */
   private parse(container: ViDataReader, data: ViDataReader, formatVersion: HeapFileVersion): void {
-    let classCounter = 0;
+    const importerContext = new HeapImporterContext(formatVersion);
     let parent: HeapNode | null = null;
     let parents = new Map<HeapNode, HeapNode>();
 
@@ -188,37 +189,34 @@ export class HeapImporter {
  
           let value: number;
           if (formatVersion === HeapFileVersion.C) {
-            if (index === 0) {
-              // ignore IDs
-              value = container.readVariableInt24('heap.attribute.value');
+            if (attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__class) {
+              // class-types are stored as values in container
+              value = container.readVariableInt24('heap.attribute.value@class');
+            }
+            else if ((attributeId as number === -8)) {
+              // type Id that just increments the value of the last ID
+              value = importerContext.getNextUuid(); 
+              attributeId = SL_SYSTEM_ATTRIB_TAGS.SL__uid;
+            } else  if ((attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid)) {
+              const dataValue = data.readVariableInt24('data.attribute.value@uid')
+              value = importerContext.getNextUuidWithDelta(dataValue);
             }
             else {
-              // Version C keeps the first attribute value inline and stores the rest in its data section.
-              if ((attributeId as number === -8)) {
-                classCounter++;
-                value = classCounter; 
-                attributeId = SL_SYSTEM_ATTRIB_TAGS.SL__uid;
-              } else  if ((attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid)) {
-                classCounter++;
-                classCounter = value = classCounter + data.readVariableInt24('data.attribute.value@uid+' + classCounter);
-              }
-              else {
-                value = data.readVariableUInt124('data.attribute.value');
-              }
+              value = container.readVariableInt24('heap.attribute.value@?????');
             }
+            
           }
           else {
             // Version.B
             value = container.readVariableInt24('heap.attribute.value');
           }
-   
 
           node.attributes.push(new HeapAttribute(attributeId, value));
         }
       }
 
       const content = new HeapContentWrapper(contentDataType, container, offset);
-      node.parseContent(content, data, formatVersion);
+      node.parseContent(content, data, importerContext);
 
       if (scopeInfo === HeapNodeScope.TagOpen) {
         parent = node;
