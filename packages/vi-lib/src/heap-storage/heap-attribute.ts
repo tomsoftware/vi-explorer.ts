@@ -40,7 +40,7 @@ export class HeapAttribute {
     this.value = value;
   }
 
-  public toJSON() {
+  public toJSON(): Record<string, string | number> {
     if (this.isClass) {
       return {
         class: this.className

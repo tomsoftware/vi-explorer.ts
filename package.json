@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
+    "build:package": "node scripts/build-package.mjs",
     "preview": "vite preview",
     "test": "vitest run"
   },
