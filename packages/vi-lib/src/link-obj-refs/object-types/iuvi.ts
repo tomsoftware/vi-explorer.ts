@@ -1,8 +1,6 @@
 import { ByteString } from '@tomsoftware/virtual-fs';
 import { ViDataReader } from '../../vi-data-reader';
 import { ViVersion } from '../../vi-version';
-import { OffsetTypedLinkObject } from '../offset-typed-link-object';
-import { LinkObjectBase } from '../link-object-base';
 import { HeapToViLinkObject } from '../heap-to-vi-link-object';
 
 
@@ -22,7 +20,7 @@ export class IUVI extends HeapToViLinkObject {
     }
 
     if (version.compareTo(8, 0) >= 0) {
-      this.iuseStr = this.readBytePrefixedString(reader);
+      this.iuseStr = reader.readBytePrefixedString('IUVI.iuseStr');
       this.alignPaddingBytes(reader, 2);
       
     }

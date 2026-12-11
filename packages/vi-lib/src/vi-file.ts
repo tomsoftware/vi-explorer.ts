@@ -12,7 +12,6 @@ import { CPC2 } from './container/cpc2';
 import { LIBN } from './container/libn';
 import { VCTPObjectTerminal } from './vctp-parsing/vctp-object-terminal';
 import { LogManager, ViDataReader } from './vi-data-reader';
-import { ViBlockDiagram } from './vi-block-diagram';
 import { DFDS } from './container/dfds';
 import { TM80 } from './container/tm80';
 

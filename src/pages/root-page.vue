@@ -43,10 +43,10 @@ let fileLoadRequest = 0;
 const editorTabs = [
   { id: 'properties', label: 'editor.tabs.properties' },
   { id: 'block-diagram', label: 'editor.tabs.blockDiagram' },
-  { id: 'parsing-log', label: 'editor.tabs.parsingLog' },
-  { id: 'raw-diagram', label: 'editor.tabs.rawDiagram' },
   { id: 'resources', label: 'editor.tabs.resources' },
   { id: 'type-definitions', label: 'editor.tabs.typeDefinitions' },
+  { id: 'parsing-log', label: 'editor.tabs.parsingLog' },
+  { id: 'raw-diagram', label: 'editor.tabs.rawDiagram' },
   { id: 'dfds', label: 'editor.tabs.dfds' },
 ];
 
