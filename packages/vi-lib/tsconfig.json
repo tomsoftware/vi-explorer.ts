@@ -1,0 +1,15 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "composite": true,
+        "declaration": true,
+        "outDir": "dist",
+        "types": ["node"],
+        "paths": {
+            "@tomsoftware/logger": ["../../packages/logger/src"],
+            "@tomsoftware/virtual-fs": ["../../packages/virtual-fs/src"],
+        }
+    },
+    "include": ["src/**/*.ts", "index.ts", "tests/*.test.ts"],
+    "exclude": ["node_modules"]
+}

@@ -1,0 +1,46 @@
+{
+  "fileManager": {
+    "title": "Dateimanager",
+    "itemCount": "keine Elemente | ein Element | {count} Elemente",
+    "addFiles": "Datei hinzufügen",
+    "addFolder": "Ordner hinzufügen",
+    "parentFolder": "Übergeordneten Ordner öffnen",
+    "entriesLabel": "Dateien und Ordner",
+    "bytes": "{count} Bytes",
+    "empty": "Dieser Ordner ist leer.",
+    "selectPrompt": "Wähle eine Datei im Dateimanager aus, um sie hier zu öffnen.",
+    "loading": "Datei wird geladen …",
+    "cannotReadFile": "Datei konnte nicht gelesen werden: {path}"
+  },
+  "editor": {
+    "title": "Editor",
+    "viewsLabel": "Editoransichten",
+    "tabs": {
+      "properties": "Eigenschaften",
+      "blockDiagram": "Blockdiagramm",
+      "parsingLog": "Parsing-Protokoll",
+      "rawDiagram": "Blockdiagramm (Rohdaten)",
+      "resources": "Ressourcen",
+      "typeDefinitions": "Typdefinitionen",
+      "dfds": "DFDS"
+    }
+  },
+  "properties": {
+    "title": "Eigenschaften",
+    "path": "Pfad",
+    "size": "Größe",
+    "viInfo": "VI-Informationen",
+    "description": "Beschreibung",
+    "labViewVersion": "LabVIEW-Version",
+    "password": "Passwort",
+    "notSet": "nicht gesetzt",
+    "libraryPassword": "Bibliotheks-Passwort",
+    "compareResources": "Ressourcen vergleichen",
+    "iconAlt": "VI-Symbol"
+  },
+  "language": {
+    "label": "Sprache",
+    "loadError": "Die Sprachdatei konnte nicht geladen werden.",
+    "unsupported": "Diese Sprache wird nicht unterstützt."
+  }
+}

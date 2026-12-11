@@ -1,0 +1,32 @@
+{
+  "name": "@tomsoftware/logger",
+  "version": "0.0.1",
+  "description": "Logging system",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.ts",
+      "import": "./index.ts",
+      "default": "./index.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": "Thomas Zeugner",
+  "license": "MIT",
+  "homepage": "https://github.com/tomsoftware/",
+
+  "keywords": [
+    "typescript",
+    "logging"
+  ],
+  "scripts": {
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

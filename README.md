@@ -38,6 +38,44 @@ To fix the coding-style-guild you can run:
 npm run lint --fix
 ```
 
+## Standalone npm package
+
+The logger, virtual file system, and VI reader are developed as separate workspace
+projects, then built as one package with three ESM entry points:
+
+```sh
+pnpm install
+pnpm build:package
+```
+
+The self-contained npm package (JavaScript and TypeScript declarations) is created
+in `dist/npm-package/`. The build verifies the export targets and installs the
+packed tarball in a temporary external project to check both runtime imports and
+TypeScript declarations. `fflate` is bundled, so consumers do not need to install
+any additional runtime dependencies.
+
+Consumers can import from:
+
+```ts
+import { ViFile } from '@tomsoftware/vi-lib'
+import { Logger } from '@tomsoftware/vi-lib/logger'
+import { VirtualFile } from '@tomsoftware/vi-lib/virtual-fs'
+```
+
+The GitHub Actions workflow uploads the package directory as the
+`tomsoftware-vi-lib` artifact. Download and extract that artifact, then publish
+from the extracted package directory with `npm publish --access public` when
+publishing is enabled.
+
+The separate `Build example web UI` workflow builds the Vue app starting at
+`src/main.ts` (which mounts `src/app.vue`) and uploads the static site as the
+`vi-explorer-web-ui` artifact.
+
+The package build may include a `http-file-provider-*.js` file at its root.
+Vite emits this shared chunk because both the main entry point and the
+`virtual-fs` entry point use the HTTP file provider; it is part of the package,
+not an additional dependency or public entry point.
+
 -----
 ## Disclaimer
 LabView is a registered trademark of [National Instruments](https://www.ni.com) and I'm not affiliated with it. This is just a hobby-project.

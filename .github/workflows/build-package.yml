@@ -1,0 +1,24 @@
+name: Build npm package
+
+on:
+  push:
+    branches: [main, next]
+  pull_request:
+    branches: [main, next]
+
+jobs:
+  build-package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install --global pnpm@10
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:package
+      - uses: actions/upload-artifact@v6
+        with:
+          name: tomsoftware-vi-lib
+          path: dist/npm-package/
+          if-no-files-found: error

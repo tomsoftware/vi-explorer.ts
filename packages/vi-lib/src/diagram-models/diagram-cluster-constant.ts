@@ -1,0 +1,156 @@
+import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeRect } from "../heap-storage/heap-node-rect";
+import { HeapNodeString } from "../heap-storage/heap-node-string";
+import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
+import { DiagramBounds, DiagramObject } from "./diagram-object";
+
+export interface DiagramClusterField {
+  readonly bounds: DiagramBounds;
+  readonly label: string;
+}
+
+export class DiagramClusterConstant extends DiagramObject {
+  public readonly bounds: DiagramBounds;
+  public readonly fields: DiagramClusterField[];
+  public readonly collapsed: boolean;
+
+  private constructor(
+    public readonly node: HeapNode,
+    public readonly displayNode: HeapNode,
+    origin: { x: number; y: number },
+  ) {
+    super();
+    const localBounds = DiagramClusterConstant.readOwnBounds(displayNode);
+    if (localBounds == null) {
+      throw new Error('Cluster constant display node has no bounds');
+    }
+    this.bounds = DiagramClusterConstant.translate(localBounds, origin);
+    this.collapsed = DiagramClusterConstant.isCollapsed(displayNode);
+    this.fields = this.collapsed ? [] : DiagramClusterConstant.readFields(displayNode, localBounds, origin);
+  }
+
+  public static fromHeapNode(
+    node: HeapNode,
+    origin: { x: number; y: number },
+  ): DiagramClusterConstant | null {
+    if (node.className !== 'term') {
+      return null;
+    }
+
+    const dco = node.findChild('bDConstDCO');
+    const ddo = dco?.children.find((child) => child.tagName === 'ddo') ?? null;
+    const displayNode = ddo?.className === 'stdClust'
+      ? ddo
+      : ddo?.findChild('stdClust') ?? null;
+    if (displayNode == null || this.readOwnBounds(displayNode) == null) {
+      return null;
+    }
+
+    return new DiagramClusterConstant(node, displayNode, origin);
+  }
+
+  private static readFields(
+    cluster: HeapNode,
+    clusterBounds: DiagramBounds,
+    origin: { x: number; y: number },
+  ): DiagramClusterField[] {
+    const pane = cluster.children.find((child) => child.tagName === 'paneHierarchy');
+    const fieldList = pane?.children.find((child) => child.tagName === 'zPlaneList');
+    const fields = (fieldList?.children ?? [])
+      .map((field) => {
+        const bounds = this.readOwnBounds(field);
+        return bounds == null ? null : { field, bounds };
+      })
+      .filter((entry): entry is { field: HeapNode; bounds: DiagramBounds } => entry != null);
+
+    if (fields.length === 0) {
+      return [];
+    }
+
+    const minLeft = Math.min(...fields.map(({ bounds }) => bounds.left));
+    const minTop = Math.min(...fields.map(({ bounds }) => bounds.top));
+    const maxRight = Math.max(...fields.map(({ bounds }) => bounds.right));
+    const maxBottom = Math.max(...fields.map(({ bounds }) => bounds.bottom));
+    const paneBounds = pane == null ? null : this.readOwnBounds(pane);
+    const target = paneBounds == null
+      ? {
+          left: clusterBounds.left + 2,
+          top: clusterBounds.top + 2,
+          right: clusterBounds.right - 2,
+          bottom: clusterBounds.bottom - 2,
+        }
+      : {
+          left: clusterBounds.left + paneBounds.left,
+          top: clusterBounds.top + paneBounds.top,
+          right: clusterBounds.left + paneBounds.right,
+          bottom: clusterBounds.top + paneBounds.bottom,
+        };
+    const fieldWidth = maxRight - minLeft;
+    const fieldHeight = maxBottom - minTop;
+    if (
+      fieldWidth <= 0
+      || fieldHeight <= 0
+      || target.right <= target.left
+      || target.bottom <= target.top
+    ) {
+      return [];
+    }
+
+    const scale = Math.min(
+      (target.right - target.left) / fieldWidth,
+      (target.bottom - target.top) / fieldHeight,
+    );
+    return fields.map(({ field, bounds }) => ({
+      bounds: {
+        left: origin.x + target.left + (bounds.left - minLeft) * scale,
+        top: origin.y + target.top + (bounds.top - minTop) * scale,
+        right: origin.x + target.left + (bounds.right - minLeft) * scale,
+        bottom: origin.y + target.top + (bounds.bottom - minTop) * scale,
+      },
+      label: this.readFieldLabel(field),
+    }));
+  }
+
+  private static readFieldLabel(field: HeapNode): string {
+    for (const label of field.findChildren('label')) {
+      const value = label.findChild('textRec')?.findNodeType(HeapNodeString) ?? null;
+      if (value != null) {
+        const text = value.value.asAscii.trim();
+        if (text.length > 0) {
+          return text;
+        }
+      }
+    }
+    return '';
+  }
+
+  private static isCollapsed(node: HeapNode): boolean {
+    const flags = node.children.find((child) => child.tagName === 'objFlags');
+    return flags instanceof HeapNodeStdInt && (flags.value & 0x10000000) !== 0;
+  }
+
+  private static readOwnBounds(node: HeapNode): DiagramBounds | null {
+    const rect = node.children.find((child) => child.tagName === 'bounds');
+    if (rect instanceof HeapNodeRect) {
+      return {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right,
+        bottom: rect.bottom,
+      };
+    }
+    return this.readBounds(node);
+  }
+
+  private static translate(
+    bounds: DiagramBounds,
+    origin: { x: number; y: number },
+  ): DiagramBounds {
+    return {
+      left: bounds.left + origin.x,
+      top: bounds.top + origin.y,
+      right: bounds.right + origin.x,
+      bottom: bounds.bottom + origin.y,
+    };
+  }
+}
