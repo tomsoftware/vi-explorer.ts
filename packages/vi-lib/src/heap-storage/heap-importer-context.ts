@@ -15,7 +15,9 @@ export class HeapImporterContext {
     public formatVersion: HeapFileVersion;
     public lastTypeDescValue: number = 0;
     public lastUuid: number = 0;
-    private readonly lastUuidsByScope = new Map<HeapNodeScope, number>();
+    private lastUuidsOpen = 0;
+    private lastUuidsLeaf = 0;
+
     public get isVersionC(): boolean {
         return this.formatVersion === HeapFileVersion.C;
     }
@@ -24,21 +26,19 @@ export class HeapImporterContext {
         this.formatVersion = formatVersion;
     }
 
-    public getNextUuid(scope: HeapNodeScope = HeapNodeScope.TagOpen) {
-        const nextUuid = (this.lastUuidsByScope.get(scope) ?? 0) + 1;
-        this.lastUuidsByScope.set(scope, nextUuid);
+    public getNextUuid(delta: number, scope: HeapNodeScope) {
+        let nextUuid: number;
         if (scope === HeapNodeScope.TagOpen) {
+            nextUuid = this.lastUuidsOpen + delta + 1;
+            this.lastUuidsOpen = nextUuid;
             this.lastUuid = nextUuid;
+        } else if (scope === HeapNodeScope.TagLeaf) {
+            nextUuid = this.lastUuidsLeaf + delta + 1;
+            this.lastUuidsLeaf = nextUuid;
+        } else {
+            throw new RangeError(`Cannot assign a UID to heap scope ${scope}`);
         }
-        return nextUuid;
-    }
 
-    public getNextUuidWithDelta(delta: number, scope: HeapNodeScope = HeapNodeScope.TagOpen) {
-        const nextUuid = (this.lastUuidsByScope.get(scope) ?? 0) + delta + 1;
-        this.lastUuidsByScope.set(scope, nextUuid);
-        if (scope === HeapNodeScope.TagOpen) {
-            this.lastUuid = nextUuid;
-        }
         return nextUuid;
     }
 

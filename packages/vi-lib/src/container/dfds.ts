@@ -20,6 +20,7 @@ const TMF_BIT_10 = 1 << 10;
 const TMF_BIT_11 = 1 << 11;
 const TMF_BIT_13 = 1 << 13;
 const MAX_FILL_ITEMS = 1_000_000;
+const CLASS_REFNUM_TYPE = 0x1e;
 const POINTER_NUMBER_TYPES = new Set<number>([
   VCTPType.PointerNumber,
   VCTPType.PointerNumberI8,
@@ -247,6 +248,10 @@ export class DFDS {
       return;
     }
     if (type instanceof VCTPObjectRef) {
+      if (type.refType === CLASS_REFNUM_TYPE) {
+        this.readClassRefnum(reader);
+        return;
+      }
       this.skipBytes(reader, 4);
       return;
     }
@@ -304,6 +309,36 @@ export class DFDS {
   private readLengthPrefixedBytes(reader: ViDataReader): void {
     const length = reader.readUInt32('dfds.string.length');
     this.skipBytes(reader, length);
+  }
+
+  private readClassRefnum(reader: ViDataReader): void {
+    const levelCount = reader.readUInt32('dfds.class-refnum.level-count');
+    if (levelCount > MAX_FILL_ITEMS) {
+      throw new RangeError(`DFDS class refnum contains too many levels (${levelCount})`);
+    }
+
+    if (levelCount > 0) {
+      const nameLength = reader.readByte('dfds.class-refnum.name.length');
+      const padding = (4 - ((nameLength + 1) % 4)) % 4;
+      this.skipBytes(reader, nameLength + padding);
+    }
+
+    let hasSingleEmptyVersion = levelCount === 1;
+    for (let level = 0; level < levelCount; level++) {
+      let isEmptyVersion = true;
+      for (let field = 0; field < 4; field++) {
+        if (reader.readUInt16('dfds.class-refnum.version') !== 0) {
+          isEmptyVersion = false;
+        }
+      }
+      hasSingleEmptyVersion &&= isEmptyVersion;
+    }
+
+    const dataLevelCount = hasSingleEmptyVersion ? 0 : levelCount;
+    for (let level = 0; level < dataLevelCount; level++) {
+      const length = reader.readUInt32('dfds.class-refnum.data.length');
+      this.skipBytes(reader, length);
+    }
   }
 
   private getDefaultValueBytes(type: VCTPObjectBase): Uint8Array | null {

@@ -165,12 +165,12 @@ export abstract class HeapNode {
       }
       else if ((attributeId as number === -8)) {
         // type Id that just increments the value of the last ID
-        value = importerContext.getNextUuid(this.scopeInfo);
+        value = importerContext.getNextUuid(0, this.scopeInfo);
         attributeId = SL_SYSTEM_ATTRIB_TAGS.SL__uid;
       } else  if ((attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid)) {
         // uid values are stored as deltas in the data stream, not in the container
         const dataValue = data.readVariableInt24('data.attribute.value@uid')
-        value = importerContext.getNextUuidWithDelta(dataValue, this.scopeInfo);
+        value = importerContext.getNextUuid(dataValue, this.scopeInfo);
       }
       else {
         // all other attribute values are stored in the data stream
