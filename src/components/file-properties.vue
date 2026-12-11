@@ -1,38 +1,27 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { IconReader, TerminalPattern, ViFile, ViPassword } from '@tomsoftware/vi-lib';
 import { VirtualFS } from '@tomsoftware/virtual-fs';
-import ResourcesView from './resources-view.vue';
-import VctpTree from './vctp-tree.vue';
-import Modal from './modal.vue';
-import ParsingLogView from './parsing-log-view.vue';
-import BlockDiagramView from './block-diagram-view.vue';
-import BlockDiagramRawView from './block-diagram-raw-view.vue';
-import DfdsView from './dfds-view.vue';
 
 const props = defineProps<{
   filePath: string;
   fsPromise: Promise<VirtualFS>;
+  viFile?: ViFile | null;
+  fileSize?: number;
 }>();
 
 const emit = defineEmits<{
-  (e: 'open', path: string): void
-  (e: 'open-container', path: string): void
   (e: 'compare-resources', path: string): void
-  (e: 'close'): void
 }>();
+
+const { t } = useI18n();
 
 type passwordInfos = {
   psw: string,
   hash: string
 }
 
-const showVctpTreeModal = ref<boolean>(false);
-const showResourceTableModal = ref<boolean>(false);
-const showParsingLogModal = ref<boolean>(false);
-const showBlockDiagramModal = ref<boolean>(false);
-const showBlockDiagramRawModal = ref<boolean>(false);
-const showDfdsModal = ref<boolean>(false);
 const size = ref<number | null>(null);
 const img = ref<string | null>(null);
 const imgTerminal = ref<string | null>(null);
@@ -92,20 +81,24 @@ function getPasswordInfo(vi: ViFile): passwordInfos {
 
 /** Read / process all properties from VI */
 async function loadFileProperties() {
-  size.value = null
+  size.value = props.fileSize ?? null
 
   try {
-    const fs = await props.fsPromise;
-    const vf = await fs.readFile(props.filePath);
+    let viFile = props.viFile;
 
-    if (!vf) {
-      return;
+    if (!viFile) {
+      const fs = await props.fsPromise;
+      const vf = await fs.readFile(props.filePath);
+      if (!vf) {
+        return;
+      }
+
+      viFile = new ViFile(vf);
+      size.value = vf.length();
     }
 
-    const viFile = new ViFile(vf);
     vi.value = viFile;
 
-    size.value = vf.length();
     description.value = viFile.getStringDescription().description.asUtf8;
     img.value = getIconImage(viFile);
     passwordHash.value = getPasswordInfo(viFile);
@@ -122,149 +115,56 @@ async function loadFileProperties() {
       libPasswordHash.value = '';
     }
     
-    /** test */
-    /*
-    const a = viFile.getLIvi();
-    const b = viFile.getLIds();
-    const c = viFile.getLIfp();
-    const d = viFile.getLIbd();
-    */
-    /*
-    const v = viFile.getVCTP();
-    console.trace(v);
-    const xml = v.toXml();
-    console.trace(xml);
-    */
   } catch (e) {
     console.error(e);
   }
 }
 
 watch(
-  () => props.filePath, loadFileProperties, { immediate: true }
+  () => [props.filePath, props.viFile, props.fileSize] as const,
+  loadFileProperties,
+  { immediate: true }
 );
-
-function openFile() {
-  emit('open', props.filePath)
-}
-
-function openContainerView() {
-  emit('open-container', props.filePath)
-}
 
 function compareResources() {
   emit('compare-resources', props.filePath)
-}
-
-function closeView() {
-  emit('close')
-}
-
-function toViFile(o: any) {
-   return o as unknown as ViFile;
 }
 
 </script>
 
 <template>
   <div class="props">
-    <h2>Properties</h2>
-    <p><strong>Path:</strong> {{ props.filePath }}</p>
-    <p><strong>Size:</strong> {{ size ?? '-' }} bytes</p>
+    <h2>{{ t('properties.title') }}</h2>
+    <p><strong>{{ t('properties.path') }}:</strong> {{ props.filePath }}</p>
+    <p><strong>{{ t('properties.size') }}:</strong> {{ t('fileManager.bytes', { count: size ?? '-' }) }}</p>
 
-    <img v-if="img" :src="img" />
+    <img v-if="img" :src="img" :alt="t('properties.iconAlt')" />
     
     <div v-if="imgTerminal" v-html="imgTerminal"></div>
 
-    <h3>VI Info</h3>
+    <h3>{{ t('properties.viInfo') }}</h3>
     <div class="vi-info">
 
-      <p><strong>Description: </strong>{{ description }}</p>
-      <p><strong>LabView Version: </strong>{{ version }}</p>
+      <p><strong>{{ t('properties.description') }}: </strong>{{ description }}</p>
+      <p><strong>{{ t('properties.labViewVersion') }}: </strong>{{ version }}</p>
 
       <p>
-        <strong>Password: </strong>
-        <i v-if="passwordHash.psw === ''">not set</i>
+        <strong>{{ t('properties.password') }}: </strong>
+        <i v-if="passwordHash.psw === ''">{{ t('properties.notSet') }}</i>
         <span v-else>{{ passwordHash.psw }}</span>
       </p>
 
       <p>
-        <strong>Library Password: </strong>
-        <i v-if="libPasswordHash === ''">not set</i>
+        <strong>{{ t('properties.libraryPassword') }}: </strong>
+        <i v-if="libPasswordHash === ''">{{ t('properties.notSet') }}</i>
         <span v-else>{{ libPasswordHash }}</span>
       </p>
 
     </div>
 
     <div class="actions">
-      <!--
-      <button @click="openFile">Open</button>
-      <button @click="openContainerView">Open Container View</button>
-      <button @click="closeView">Close</button>
-      -->
-      <button @click="showVctpTreeModal=true">Type Definitions</button>
-      <button @click="showResourceTableModal=true">Resource Table</button>
-      <button @click="showParsingLogModal=true">Parsing log</button>
-      <button @click="showBlockDiagramModal=true">Block Diagram</button>
-      <button @click="showBlockDiagramRawModal=true">Block Diagram (Raw)</button>
-      <button @click="showDfdsModal=true">DFDS Viewer</button>
-      <button @click="compareResources">Compare Resources</button>
+      <button @click="compareResources">{{ t('properties.compareResources') }}</button>
     </div>
-
-    <Modal
-      v-if="vi"
-      title="VI Resource Table"
-      :show="showResourceTableModal"
-      @on-close="showResourceTableModal = false"
-    >
-      <ResourcesView :vi="toViFile(vi)" />
-    </Modal>
-
-    <Modal
-      v-if="vi"
-      title="VCTP - VI Type Definitions"
-      :show="showVctpTreeModal"
-      @on-close="showVctpTreeModal = false"
-    >
-      <VctpTree :vi="toViFile(vi)" />
-    </Modal>
-
-    <Modal
-      v-if="vi"
-      title="Parsing log"
-      :show="showParsingLogModal"
-      @on-close="showParsingLogModal = false"
-    >
-      <ParsingLogView :vi="toViFile(vi)" />
-    </Modal>
-
-    <Modal
-      v-if="vi"
-      title="Block Diagram"
-      :show="showBlockDiagramModal"
-      @on-close="showBlockDiagramModal = false"
-    >
-      <BlockDiagramView :vi="toViFile(vi)" />
-    </Modal>
-
-    <Modal
-      v-if="vi"
-      title="Block Diagram (Raw)"
-      :show="showBlockDiagramRawModal"
-      @on-close="showBlockDiagramRawModal = false"
-    >
-      <BlockDiagramRawView :vi="toViFile(vi)" />
-    </Modal>
-
-    <Modal
-      v-if="vi"
-      title="DFDS - Default Data"
-      :show="showDfdsModal"
-      @on-close="showDfdsModal = false"
-    >
-      <DfdsView :vi="toViFile(vi)" />
-    </Modal>
-
   </div>
 </template>
 

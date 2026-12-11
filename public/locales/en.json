@@ -1,0 +1,46 @@
+{
+  "fileManager": {
+    "title": "File Manager",
+    "itemCount": "no items | one item | {count} items",
+    "addFiles": "Add Files",
+    "addFolder": "Add Folder",
+    "parentFolder": "Go to parent folder",
+    "entriesLabel": "Files and folders",
+    "bytes": "{count} bytes",
+    "empty": "This folder is empty.",
+    "selectPrompt": "Select a file in the File Manager to open it here.",
+    "loading": "Loading file…",
+    "cannotReadFile": "Could not read file: {path}"
+  },
+  "editor": {
+    "title": "Editor",
+    "viewsLabel": "Editor views",
+    "tabs": {
+      "properties": "Property View",
+      "blockDiagram": "Block Diagram",
+      "parsingLog": "Parsing Log",
+      "rawDiagram": "Block Diagram (Raw)",
+      "resources": "Resources",
+      "typeDefinitions": "Type Definitions",
+      "dfds": "DFDS"
+    }
+  },
+  "properties": {
+    "title": "Properties",
+    "path": "Path",
+    "size": "Size",
+    "viInfo": "VI Info",
+    "description": "Description",
+    "labViewVersion": "LabVIEW Version",
+    "password": "Password",
+    "notSet": "not set",
+    "libraryPassword": "Library Password",
+    "compareResources": "Compare Resources",
+    "iconAlt": "VI icon"
+  },
+  "language": {
+    "label": "Language",
+    "loadError": "The language file could not be loaded.",
+    "unsupported": "This language is not supported."
+  }
+}

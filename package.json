@@ -18,9 +18,11 @@
     "@tomsoftware/vi-lib": "workspace:*",
     "@tomsoftware/virtual-fs": "workspace:*",
     "vue": "^3.5.24",
+    "vue-i18n": "^10.0.8",
     "vue-router": "^5.0.3"
   },
   "devDependencies": {
+    "@intlify/devtools-types": "10.0.8",
     "@types/node": "^24.10.1",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vue/tsconfig": "^0.8.1",
