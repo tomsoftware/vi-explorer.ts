@@ -96,6 +96,7 @@ async function writePackageManifest() {
     author: sourceManifest.author,
     license: sourceManifest.license,
     homepage: sourceManifest.homepage,
+    repository: sourceManifest.repository,
     keywords: sourceManifest.keywords,
     publishConfig: sourceManifest.publishConfig
   }
@@ -127,6 +128,15 @@ async function verifyPackage() {
 
   for (const file of requiredFiles) {
     await readFile(path.join(packageOutput, file))
+  }
+
+  if (
+    manifest.repository?.url !==
+    'https://github.com/tomsoftware/vi-explorer.ts'
+  ) {
+    throw new Error(
+      'Package repository URL must match the GitHub repository used for provenance'
+    )
   }
 
   for (const exportTarget of Object.values(manifest.exports)) {
