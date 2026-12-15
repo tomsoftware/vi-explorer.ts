@@ -27,7 +27,7 @@ jobs:
           path: dist/npm-package/
           if-no-files-found: error
 
-  publish:
+  stage:
     needs: build-package
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -46,9 +46,16 @@ jobs:
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
+      - name: Install npm CLI with staged publishing support
+        run: npm install --global npm@^11.15.0
 
-      - name: Publish
+      - name: Verify package metadata
         working-directory: package
-        run: npm publish --provenance
+        run: |
+          node -e "const p = require('./package.json'); if (p.name !== '@tomsoftware/vi-lib' || p.private === true) process.exit(1); console.log('Staging', p.name, p.version)"
+
+      - name: Stage package for review
+        working-directory: package
+        run: npm stage publish

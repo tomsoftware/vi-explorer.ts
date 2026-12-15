@@ -10,6 +10,7 @@ const privatePackageNames = [
   '@tomsoftware/logger',
   '@tomsoftware/virtual-fs'
 ]
+const publicPackageName = '@tomsoftware/vi-lib'
 
 function run(command, args, options = {}) {
   execFileSync(command, args, { cwd: root, stdio: 'inherit', ...options })
@@ -62,8 +63,15 @@ async function writePackageManifest() {
   const sourceManifest = JSON.parse(
     await readFile(path.join(root, 'packages/vi-lib/package.json'), 'utf8')
   )
+  const packageName = sourceManifest.name
+  if (packageName !== publicPackageName) {
+    throw new Error(
+      `packages/vi-lib/package.json must name the public package "${publicPackageName}"; found "${packageName}"`
+    )
+  }
+
   const manifest = {
-    name: '@tomsoftware/vi-lib',
+    name: packageName,
     version: sourceManifest.version,
     description: sourceManifest.description,
     type: 'module',
@@ -96,6 +104,11 @@ async function writePackageManifest() {
     path.join(packageOutput, 'package.json'),
     `${JSON.stringify(manifest, null, 2)}\n`
   )
+  const packageReadme = await readFile(
+    path.join(root, 'packages/vi-lib/readme.md'),
+    'utf8'
+  )
+  await writeFile(path.join(packageOutput, 'README.md'), packageReadme)
 }
 
 async function verifyPackage() {
@@ -103,6 +116,7 @@ async function verifyPackage() {
     await readFile(path.join(packageOutput, 'package.json'), 'utf8')
   )
   const requiredFiles = [
+    'README.md',
     'index.js',
     'index.d.ts',
     'logger/index.js',

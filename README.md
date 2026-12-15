@@ -1,9 +1,33 @@
 # VI-Explorer.ts
 This is a web-based LabView-VI-File reader. You can open a .vi file from you disk and have a look into it's data or change thinks in it.
 
+## Try the web app
+
+The single-page app is already hosted and can be used without installing
+anything:
+
 <p style="text-align:center" align="center">
 <a href="https://vi.hmilch.net/">🎉 run the "VI-Explorer.ts" 🎉</a>
 </p>
+
+
+## Use the library
+
+The VI reader is also available as the `@tomsoftware/vi-lib` npm package. Install
+it in your project with:
+
+```sh
+npm install @tomsoftware/vi-lib
+```
+
+```ts
+import { ViFile } from '@tomsoftware/vi-lib'
+import { Logger } from '@tomsoftware/vi-lib/logger'
+import { VirtualFile } from '@tomsoftware/vi-lib/virtual-fs'
+```
+
+The logger and virtual file system are included; you do not need to install them
+as separate packages.
 
 
 ## How to run
@@ -63,9 +87,11 @@ import { VirtualFile } from '@tomsoftware/vi-lib/virtual-fs'
 ```
 
 The GitHub Actions workflow uploads the package directory as the
-`tomsoftware-vi-lib` artifact. Download and extract that artifact, then publish
-from the extracted package directory with `npm publish --access public` when
-publishing is enabled.
+`tomsoftware-vi-lib` artifact. On pushes to `main`, it stages the built package
+with `npm stage publish` for review. Review and approve it from npm's **Staged
+Packages** page (or with `npm stage approve <stage-id>`) to make it publicly
+available. Staged publishing requires npm CLI 11.15.0 or later and 2FA approval
+by a maintainer.
 
 The separate `Build example web UI` workflow builds the Vue app starting at
 `src/main.ts` (which mounts `src/app.vue`) and uploads the static site as the

@@ -1,6 +1,7 @@
 {
   "name": "@tomsoftware/vi-lib",
-  "version": "0.0.1",
+  "private": false,
+  "version": "0.0.2",
   "description": "Library for low level reading of vi files",
   "main": "dist/index.js",
   "module": "dist/index.js",
