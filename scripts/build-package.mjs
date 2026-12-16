@@ -40,12 +40,20 @@ async function copyDeclarations(sourceDirectory, destinationDirectory) {
           return `${prefix}${specifier}.js${suffix}`
         }
       )
-      for (const privateName of privatePackageNames) {
+      for (const [privateName, packagePath] of [
+        ['@tomsoftware/logger', 'logger/index.js'],
+        ['@tomsoftware/virtual-fs', 'virtual-fs/index.js']
+      ]) {
+        const relativePath = path.relative(
+          path.dirname(destinationPath),
+          path.join(packageOutput, packagePath)
+        ).split(path.sep).join('/')
+        const modulePath = relativePath.startsWith('.')
+          ? relativePath
+          : `./${relativePath}`
         declaration = declaration.replaceAll(
           privateName,
-          privateName === '@tomsoftware/logger'
-            ? '@tomsoftware/vi-lib/logger'
-            : '@tomsoftware/vi-lib/virtual-fs'
+          modulePath
         )
       }
       await writeFile(destinationPath, declaration)
@@ -83,14 +91,6 @@ async function writePackageManifest() {
       '.': {
         types: './index.d.ts',
         import: './index.js'
-      },
-      './logger': {
-        types: './logger/index.d.ts',
-        import: './logger/index.js'
-      },
-      './virtual-fs': {
-        types: './virtual-fs/index.d.ts',
-        import: './virtual-fs/index.js'
       }
     },
     author: sourceManifest.author,
@@ -120,9 +120,7 @@ async function verifyPackage() {
     'README.md',
     'index.js',
     'index.d.ts',
-    'logger/index.js',
     'logger/index.d.ts',
-    'virtual-fs/index.js',
     'virtual-fs/index.d.ts'
   ]
 
@@ -145,12 +143,17 @@ async function verifyPackage() {
     }
   }
 
+  const javascriptFiles = []
+
   async function checkFiles(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const filePath = path.join(directory, entry.name)
       if (entry.isDirectory()) {
         await checkFiles(filePath)
       } else if (/\.(?:js|json|ts)$/.test(entry.name)) {
+        if (entry.name.endsWith('.js')) {
+          javascriptFiles.push(path.relative(packageOutput, filePath))
+        }
         const content = await readFile(filePath, 'utf8')
         for (const privateName of privatePackageNames) {
           if (content.includes(privateName)) {
@@ -178,6 +181,11 @@ async function verifyPackage() {
   }
 
   await checkFiles(packageOutput)
+  if (javascriptFiles.length !== 1 || javascriptFiles[0] !== 'index.js') {
+    throw new Error(
+      `Expected a single JavaScript entry point; found ${javascriptFiles.join(', ')}`
+    )
+  }
   await verifyExternalInstall()
 }
 
@@ -220,10 +228,8 @@ async function verifyExternalInstall() {
     await writeFile(
       path.join(externalProject, 'consumer.mjs'),
       [
-        "import { ViHeader } from '@tomsoftware/vi-lib';",
-        "import { Logger } from '@tomsoftware/vi-lib/logger';",
-        "import { ByteString, VirtualFile } from '@tomsoftware/vi-lib/virtual-fs';",
-        'if (![ViHeader, Logger, ByteString, VirtualFile].every(Boolean)) {',
+        "import { ViHeader, Logger, VirtualFile } from '@tomsoftware/vi-lib';",
+        'if (![ViHeader, Logger, VirtualFile].every(Boolean)) {',
         "  throw new Error('An expected public export is missing');",
         '}'
       ].join('\n')
@@ -231,10 +237,8 @@ async function verifyExternalInstall() {
     await writeFile(
       path.join(externalProject, 'consumer.ts'),
       [
-        "import { ViHeader } from '@tomsoftware/vi-lib';",
-        "import { Logger } from '@tomsoftware/vi-lib/logger';",
-        "import { ByteString, VirtualFile } from '@tomsoftware/vi-lib/virtual-fs';",
-        'void [ViHeader, Logger, ByteString, VirtualFile];'
+        "import { ViHeader, Logger, VirtualFile } from '@tomsoftware/vi-lib';",
+        'void [ViHeader, Logger, VirtualFile];'
       ].join('\n')
     )
 

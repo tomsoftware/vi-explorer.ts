@@ -1,7 +1,8 @@
 # @tomsoftware/vi-lib
 
 A TypeScript library for reading and parsing LabVIEW VI files. The package
-includes the VI reader, logger, and virtual file system as public entry points.
+exports the VI reader, logger, and virtual file system through one public entry
+point.
 
 ## Installation
 
@@ -12,9 +13,9 @@ npm install @tomsoftware/vi-lib
 ## Usage
 
 ```ts
-import { ViFile, ViHeader } from '@tomsoftware/vi-lib'
-import { Logger } from '@tomsoftware/vi-lib/logger'
-import { ByteString, VirtualFile } from '@tomsoftware/vi-lib/virtual-fs'
+import {
+  ViFile, ViHeader, Logger, ByteString, VirtualFile
+} from '@tomsoftware/vi-lib'
 ```
 
 The logger and virtual file system are included in this package; separate
@@ -27,8 +28,7 @@ Save this as `inspect-vi.mjs` in a project where the package is installed:
 
 ```js
 import { readFile } from 'node:fs/promises'
-import { BufferedFile } from '@tomsoftware/vi-lib/virtual-fs'
-import { ViFile, ViPassword } from '@tomsoftware/vi-lib'
+import { BufferedFile, ViFile, ViPassword } from '@tomsoftware/vi-lib'
 
 const filePath = process.argv[2]
 

@@ -19,9 +19,7 @@ export default defineConfig({
     sourcemap: false,
     lib: {
       entry: {
-        index: path.resolve(root, 'packages/vi-lib/index.ts'),
-        'logger/index': path.resolve(root, 'packages/logger/index.ts'),
-        'virtual-fs/index': path.resolve(root, 'packages/virtual-fs/index.ts')
+        index: path.resolve(root, 'packages/vi-lib/index.ts')
       },
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`

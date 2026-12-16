@@ -1,3 +1,6 @@
+export * from '@tomsoftware/logger';
+export * from '@tomsoftware/virtual-fs';
+
 export * from './src/vi-file';
 export * from './src/vi-header';
 export * from './src/vi-resource-container';
