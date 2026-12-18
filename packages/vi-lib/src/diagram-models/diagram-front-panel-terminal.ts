@@ -12,7 +12,7 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
     public readonly node: HeapNode,
     public readonly isIndicator: boolean,
   ) {
-    super();
+    super(node);
     this.bounds = this.requireBounds(node);
     this.frontPanelDcoUid = node.findChild('dco')?.getUid() ?? null;
 

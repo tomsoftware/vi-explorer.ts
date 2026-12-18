@@ -19,7 +19,7 @@ export class DiagramClusterConstant extends DiagramObject {
     public readonly displayNode: HeapNode,
     origin: { x: number; y: number },
   ) {
-    super();
+    super(node);
     const localBounds = DiagramClusterConstant.readOwnBounds(displayNode);
     if (localBounds == null) {
       throw new Error('Cluster constant display node has no bounds');

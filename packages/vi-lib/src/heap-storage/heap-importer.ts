@@ -14,9 +14,7 @@ import { HeapNodeTDDataFillLeaf } from './heap-node-td-data-fill-leaf';
 import { HeapNodeTypeId } from './heap-node-type-id';
 import { HeapNodeGeneric } from './heap-node-generic';
 import { HeapNodeCompressedWireTable } from './heap-node-compressed-wire-table';
-import { HeapAttribute, SL_SYSTEM_ATTRIB_TAGS } from './heap-attribute';
 import { HeapFileVersion, HeapImporterContext, HeapNodeScope } from './heap-importer-context';
-import { Context } from 'node:vm';
 
 interface HeapReaders {
   containerReader: ViDataReader;
@@ -246,7 +244,8 @@ export class HeapImporter {
       return new HeapNodeStdInt(tagId, scopeInfo, offset);
     }
 
-    // fallback
+    // unknown tag
+    HeapImporter.logging.warn(`Unknown heap tag ${tagId} (${tagName}) at offset ${offset}`);
     return new HeapNodeGeneric(tagId, scopeInfo, offset);
   }
 

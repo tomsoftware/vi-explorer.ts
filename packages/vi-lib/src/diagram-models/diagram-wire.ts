@@ -1,3 +1,4 @@
+import { Logger } from "@tomsoftware/logger";
 import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeCompressedWireTable } from "../heap-storage/heap-node-compressed-wire-table";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
@@ -5,13 +6,15 @@ import { DiagramObject, DiagramPoint } from "./diagram-object";
 import { DiagramScalarConstant } from "./diagram-scalar-constant";
 
 export class DiagramWire extends DiagramObject {
+  private static readonly logging = new Logger("DiagramWire");
+
   public readonly routes: readonly (readonly DiagramPoint[])[];
   public readonly node: HeapNode;
 
   public constructor(node: HeapNode,
     terminalPositions: ReadonlyMap<number, DiagramPoint>,
   ) {
-    super();
+    super(node);
     this.node = node;
     this.routes = this.getRoutes(terminalPositions);
   }
@@ -104,16 +107,27 @@ export class DiagramWire extends DiagramObject {
       .map((term) => term.getUid())
       .filter((uid): uid is number => uid != null);
     if (uids.length < 2) {
+      DiagramWire.logging.warn(
+        `Signal UID ${this.node.getUid() ?? 'unknown'} has fewer than two terminal UIDs; skipping wire`,
+      );
       return [];
     }
     const source = terminalPositions.get(uids[0]);
     if (source == null) {
+      DiagramWire.logging.warn(
+        `Signal UID ${this.node.getUid() ?? 'unknown'} source terminal UID ${uids[0]} has no known position; skipping wire`,
+      );
       return [];
     }
-    const sinks = uids.slice(1).map((uid) => terminalPositions.get(uid));
-    if (sinks.some((sink) => sink == null)) {
+    const sinkUids = uids.slice(1);
+    const unresolvedSinkUids = sinkUids.filter((uid) => !terminalPositions.has(uid));
+    if (unresolvedSinkUids.length > 0) {
+      DiagramWire.logging.warn(
+        `Signal UID ${this.node.getUid() ?? 'unknown'} sink terminal UID(s) ${unresolvedSinkUids.join(', ')} have no known position; skipping wire`,
+      );
       return [];
     }
+    const sinks = sinkUids.map((uid) => terminalPositions.get(uid));
     const resolvedSinks = sinks.filter((sink): sink is DiagramPoint => sink != null);
     const table = this.node.findChild('compressedWireTable');
     const decoded = table instanceof HeapNodeCompressedWireTable

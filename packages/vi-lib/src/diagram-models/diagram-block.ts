@@ -12,17 +12,19 @@ const NON_BLOCK_CLASSES = new Set([
 export class DiagramBlock extends DiagramObject {
   public readonly bounds: DiagramBounds;
   public readonly label: string;
-  public readonly node: HeapNode;
   public readonly primResId: number | null;
 
   public get className() {
-    return this.node.className ?? '';
+    return this.sourceNode.className ?? '';
   }
 
-  public constructor(node: HeapNode) {
-    super();
-    this.node = node;
-    this.bounds = this.requireBounds(node);
+  public constructor(
+    node: HeapNode,
+    children: readonly DiagramObject[] = [],
+    bounds?: DiagramBounds,
+  ) {
+    super(node, children);
+    this.bounds = bounds ?? this.requireBounds(node);
     this.label = this.readLabel();
     const primResId = node.findChild('primResID');
     this.primResId = primResId instanceof HeapNodeStdInt
@@ -30,7 +32,7 @@ export class DiagramBlock extends DiagramObject {
       : null;
   }
 
-  public static fromHeapNode(node: HeapNode): DiagramBlock | null {
+  public static getRenderableBounds(node: HeapNode): DiagramBounds | null {
     const className = node.className;
     const bounds = this.readBounds(node);
     if (
@@ -42,13 +44,12 @@ export class DiagramBlock extends DiagramObject {
     ) {
       return null;
     }
-
-    return new DiagramBlock(node);
+    return bounds;
   }
 
   private readLabel(): string {
     for (const tagName of ['nodeName', 'name', 'methName', 'text']) {
-      const value = this.node.findNodeUntil(tagName, (child) =>
+      const value = this.sourceNode.findNodeUntil(tagName, (child) =>
         child.tagName === 'diagramList'
         || child.tagName === 'sequenceList'
         || child.className === 'diag',

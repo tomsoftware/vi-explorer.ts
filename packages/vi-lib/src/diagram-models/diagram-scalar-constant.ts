@@ -41,7 +41,7 @@ export class DiagramScalarConstant extends DiagramObject {
     origin: { x: number; y: number },
     dfds: DFDS | null,
   ) {
-    super();
+    super(node);
     const localBounds = DiagramScalarConstant.readDisplayBounds(displayNode);
     if (localBounds == null) {
       throw new Error("Scalar constant display node has no bounds");

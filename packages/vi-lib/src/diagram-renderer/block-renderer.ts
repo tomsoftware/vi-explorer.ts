@@ -2,7 +2,7 @@ import { DiagramBlock } from '../diagram-models/diagram-block';
 import { DiagramCaseStructure } from '../diagram-models/diagram-case-structure';
 import { DiagramFlatSequence } from '../diagram-models/diagram-flat-sequence';
 import { DiagramForLoop } from '../diagram-models/diagram-for-loop';
-import type { BlockDiagramModel } from '../diagram-models/block-diagram-model';
+import { DiagramStructureBlock } from '../diagram-models/diagram-structure-block';
 import { CaseStructureRenderer } from './case-structure-renderer';
 import { FlatSequenceRenderer } from './flat-sequence-renderer';
 import { ForLoopRenderer } from './for-loop-renderer';
@@ -13,10 +13,9 @@ import type { SvgRenderContext } from './svg-render-context';
 export class BlockRenderer {
   public static render(
     block: DiagramBlock,
-    model: BlockDiagramModel,
     context: SvgRenderContext,
   ): SvgElementNode {
-    const structure = model.subDiagrams.find(({ ownerNode }) => ownerNode === block.node);
+    const structure = block instanceof DiagramStructureBlock ? block.subDiagram : null;
     if (structure instanceof DiagramForLoop) {
       return ForLoopRenderer.render(block, structure, context);
     }

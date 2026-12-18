@@ -13,32 +13,44 @@ export interface DiagramPoint {
   readonly y: number;
 }
 
-
 export abstract class DiagramObject {
-    protected static readBounds(node: HeapNode): DiagramBounds | null {
-      const rect = node.findChild('bounds') ?? node.findNodeUntil(
-        'bounds',
-        (child) => child.tagName === 'diagramList'
-          || child.tagName === 'sequenceList'
-          || child.className === 'diag',
-      );
-      if (!(rect instanceof HeapNodeRect)) {
-        return null;
-      }
-      return {
-        left: rect.left,
-        top: rect.top,
-        right: rect.right,
-        bottom: rect.bottom,
-      };
+  public constructor(
+    public readonly sourceNode: HeapNode,
+    public readonly children: readonly DiagramObject[] = [],
+  ) {}
+
+  public *walk(): Generator<DiagramObject> {
+    yield this;
+    for (const child of this.children) {
+      yield* child.walk();
     }
-    
-    public requireBounds(node: HeapNode): DiagramBounds {
-      const bounds = DiagramObject.readBounds(node);
-      if (bounds == null) {
-        throw new Error(`Diagram element ${node.className ?? node.tagName} has no bounds`);
-      }
-      return bounds;
+  }
+
+  public static readBounds(node: HeapNode): DiagramBounds | null {
+    const rect = node.findChild('bounds') ?? node.findNodeUntil(
+      'bounds',
+      (child) => child.tagName === 'diagramList'
+        || child.tagName === 'sequenceList'
+        || child.className === 'diag',
+    );
+    if (!(rect instanceof HeapNodeRect)) {
+      return null;
     }
-    
+    return {
+      left: rect.left,
+      top: rect.top,
+      right: rect.right,
+      bottom: rect.bottom,
+    };
+  }
+
+  public requireBounds(node: HeapNode = this.sourceNode): DiagramBounds {
+    const bounds = DiagramObject.readBounds(node);
+    if (bounds == null) {
+      throw new Error(`Diagram element ${node.className ?? node.tagName} has no bounds`);
+    }
+    return bounds;
+  }
 }
+
+export class DiagramObjectGroup extends DiagramObject {}

@@ -7,7 +7,7 @@ export class DiagramLabel extends DiagramObject {
   public readonly text: string;
 
   public constructor(public readonly node: HeapNode) {
-    super();
+    super(node);
     this.bounds = this.requireBounds(node);
     this.text = this.readText();
   }

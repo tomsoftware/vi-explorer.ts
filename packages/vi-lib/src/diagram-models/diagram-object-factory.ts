@@ -1,0 +1,190 @@
+import { HeapNode } from '../heap-storage/heap-node';
+import { BaseSubDiagram } from './base-sub-diagram';
+import { DiagramBlock } from './diagram-block';
+import { DiagramCaseStructure } from './diagram-case-structure';
+import { DiagramClusterConstant } from './diagram-cluster-constant';
+import { DiagramFlatSequence } from './diagram-flat-sequence';
+import { DiagramForLoop } from './diagram-for-loop';
+import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
+import { DiagramLabel } from './diagram-label';
+import { DiagramObject, DiagramObjectGroup, DiagramPoint } from './diagram-object';
+import { DiagramScalarConstant } from './diagram-scalar-constant';
+import { DiagramStructureBlock } from './diagram-structure-block';
+import { DiagramWire } from './diagram-wire';
+import type { DFDS } from '../container/dfds';
+import type { BlockDiagramModel } from './block-diagram-model';
+
+export interface DiagramObjectBuildContext {
+  readonly dfds: DFDS | null;
+  readonly indicatorUids: ReadonlySet<number>;
+  readonly modeledTerminalNodes: Set<HeapNode>;
+  readonly createFrameModel: (
+    node: HeapNode,
+    name: string,
+    ownerNode: HeapNode,
+    externalTerminalPositions: ReadonlyMap<number, DiagramPoint>,
+  ) => BlockDiagramModel;
+}
+
+export class DiagramObjectFactory {
+  public static create(
+    node: HeapNode,
+    context: DiagramObjectBuildContext,
+  ): DiagramObject {
+    const origin = this.getOrigin(node);
+    const directObject = this.createKnownObject(node, context, origin);
+    if (directObject != null) {
+      return directObject;
+    }
+
+    const children = this.createVisualChildren(node, context, origin);
+    const bounds = DiagramBlock.getRenderableBounds(node);
+    if (bounds != null) {
+      const subDiagram = this.createSubDiagram(node, context);
+      return subDiagram == null
+        ? new DiagramBlock(node, children, bounds)
+        : new DiagramStructureBlock(node, children, subDiagram, bounds);
+    }
+
+    return new DiagramObjectGroup(node, children);
+  }
+
+  private static createKnownObject(
+    node: HeapNode,
+    context: DiagramObjectBuildContext,
+    origin: DiagramPoint,
+  ): DiagramObject | null {
+    if (node.className === 'label') {
+      return DiagramLabel.fromHeapNode(node);
+    }
+    if (node.className === 'fPTerm') {
+      if (context.modeledTerminalNodes.has(node)) {
+        return null;
+      }
+      const terminal = DiagramFrontPanelTerminal.fromHeapNode(node, context.indicatorUids);
+      if (terminal != null) {
+        context.modeledTerminalNodes.add(node);
+      }
+      return terminal;
+    }
+    if (node.className === 'term') {
+      return DiagramClusterConstant.fromHeapNode(node, origin)
+        ?? DiagramScalarConstant.fromHeapNode(node, origin, context.dfds);
+    }
+    return null;
+  }
+
+  private static createVisualChildren(
+    node: HeapNode,
+    context: DiagramObjectBuildContext,
+    origin: DiagramPoint,
+  ): DiagramObject[] {
+    const children: DiagramObject[] = [];
+    const visit = (parent: HeapNode): void => {
+      for (const child of parent.children) {
+        if (this.isDiagramBoundary(child)) {
+          continue;
+        }
+        const object = this.createKnownObject(child, context, origin);
+        if (object != null) {
+          children.push(object);
+        } else if (child.className !== 'fPTerm') {
+          visit(child);
+        }
+      }
+    };
+    visit(node);
+    return children;
+  }
+
+  private static createSubDiagram(
+    ownerNode: HeapNode,
+    context: DiagramObjectBuildContext,
+  ): BaseSubDiagram | null {
+    const diagramList = ownerNode.findChild('diagramList');
+    const sequenceList = ownerNode.findChild('sequenceList');
+    if (diagramList == null && sequenceList == null) {
+      return null;
+    }
+
+    const candidateFrameNodes = sequenceList == null
+      ? diagramList?.findChildren('diag') ?? []
+      : sequenceList.children;
+    const frameEntries = candidateFrameNodes.flatMap((frameNode, index) => {
+      const frameDiagram = sequenceList == null
+        ? frameNode
+        : frameNode.findChild('diagramList')?.findChild('diag') ?? null;
+      return frameDiagram == null
+        ? []
+        : [{ frameNode, frameDiagram, index }];
+    });
+    const frameNodes = frameEntries.map(({ frameNode }) => frameNode);
+    const frames = frameEntries.map(({ frameNode, frameDiagram, index }) =>
+      context.createFrameModel(
+        frameDiagram,
+        `${ownerNode.className ?? 'Structure'} — frame ${index + 1}`,
+        ownerNode,
+        this.getSubDiagramTerminalPositions(
+          ownerNode,
+          sequenceList == null ? null : frameNode,
+        ),
+      ),
+    );
+
+    if (ownerNode.className === 'forLoop' || ownerNode.className === 'whileLoop') {
+      return new DiagramForLoop(ownerNode, frameNodes, frames);
+    }
+    if (ownerNode.className === 'flatSequence' || sequenceList != null) {
+      return new DiagramFlatSequence(ownerNode, frameNodes, frames);
+    }
+    return new DiagramCaseStructure(ownerNode, frameNodes, frames);
+  }
+
+  private static getSubDiagramTerminalPositions(
+    ownerNode: HeapNode,
+    sequenceFrame: HeapNode | null,
+  ): Map<number, DiagramPoint> {
+    const bounds = DiagramObject.readBounds(ownerNode);
+    const positions = new Map<number, DiagramPoint>();
+    if (bounds != null) {
+      for (const [uid, point] of DiagramWire.getTerminalPositions([ownerNode])) {
+        positions.set(uid, { x: point.x - bounds.left, y: point.y - bounds.top });
+      }
+    }
+
+    if (sequenceFrame != null) {
+      for (const [uid, point] of this.getSequenceFrameTerminalPositions(sequenceFrame)) {
+        positions.set(uid, point);
+      }
+    }
+
+    return positions;
+  }
+
+  public static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, DiagramPoint> {
+    const bounds = DiagramObject.readBounds(frameNode);
+    const origin = bounds ?? { left: 0, top: 0 };
+    return new Map([...DiagramWire.getTerminalPositions([frameNode])].map(([uid, point]) => [
+      uid,
+      { x: point.x - origin.left, y: point.y - origin.top },
+    ]));
+  }
+
+  private static getOrigin(node: HeapNode): DiagramPoint {
+    if (
+      node.className === 'term'
+      || node.className === 'sRN'
+      || node.className === 'hiddenFBNode'
+    ) {
+      return { x: 0, y: 0 };
+    }
+    const bounds = DiagramObject.readBounds(node);
+    return { x: bounds?.left ?? 0, y: bounds?.top ?? 0 };
+  }
+
+  private static isDiagramBoundary(node: HeapNode): boolean {
+    return node.tagName === 'diagramList'
+      || node.tagName === 'sequenceList'
+      || node.className === 'diag';
+  }
+}
