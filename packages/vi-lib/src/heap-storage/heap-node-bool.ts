@@ -8,6 +8,10 @@ export class HeapNodeBool extends HeapNode {
 
   public value: boolean = false;
 
+  protected override getXmlText(): string {
+    return String(this.value);
+  }
+
   public parseContent(content: HeapContentWrapper): void {
     if (content.isBool) {
       this.value = content.getBool();

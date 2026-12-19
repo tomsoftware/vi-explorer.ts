@@ -12,6 +12,10 @@ export class HeapNodeRect extends HeapNode {
   public right = 0;
   public bottom = 0;
 
+  protected override getXmlText(): string {
+    return `(${this.top}, ${this.left}, ${this.bottom}, ${this.right})`;
+  }
+
   public override parseContent(
     content: HeapContentWrapper,
     data: ViDataReader,

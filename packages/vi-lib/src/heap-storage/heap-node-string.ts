@@ -8,6 +8,10 @@ export class HeapNodeString extends HeapNode {
   private static readonly logging = new Logger('HeapNodeStdInt');
   public value = ByteString.empty;
 
+  protected override getXmlText(): string {
+    return this.value.asUtf8;
+  }
+
   public override parseContent(content: HeapContentWrapper): void {
     if (!content.hasReader) {
       HeapNodeString.logging.error('Unable to parse string content. No bytes in content!');

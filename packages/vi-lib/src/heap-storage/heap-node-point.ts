@@ -8,6 +8,10 @@ export class HeapNodePoint extends HeapNode {
   public x = 0;
   public y = 0;
 
+  protected override getXmlText(): string {
+    return `(${this.x}, ${this.y})`;
+  }
+
   public parseContent(content: HeapContentWrapper): void {
     if (content.length !== 4) {
       HeapNodePoint.logging.error('Content size mismatch - Unable to parse point value!');

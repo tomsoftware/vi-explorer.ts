@@ -7,11 +7,13 @@ import {
   type ViFile,
 } from '@tomsoftware/vi-lib';
 import DownloadButton from './download-button.vue';
+import { useI18n } from 'vue-i18n';
 
 const props = defineProps<{
   vi: ViFile | null;
 }>();
 
+const { t } = useI18n();
 const rootModel = computed(() => {
   if (props.vi == null) {
     return null;
@@ -38,7 +40,7 @@ const diagramSvg = computed(() => {
       download-label="Download SVG"
     />
     <div v-if="diagramSvg" class="block-diagram" v-html="diagramSvg" />
-    <div v-else>No Block Diagram.</div>
+    <div v-else>{{ t('editor.noBlockDiagram') }}</div>
   </div>
 </template>
 

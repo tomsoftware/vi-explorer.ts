@@ -25,6 +25,52 @@ export abstract class HeapNode {
 
   public abstract parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void;
 
+  /** Serializes this node and its descendants as LabVIEW-style heap XML. */
+  public toXml(level = 0): string {
+    const indent = '  '.repeat(level);
+    const tagName = /^[A-Za-z_][\w.-]*$/.test(this.tagName)
+      ? this.tagName
+      : `tag_${this.tagName}`;
+    const attributes = this.attributes.map((attribute) => {
+      const name = attribute.isClass ? 'class' : attribute.attributeTypeName;
+      const validName = /^[A-Za-z_][\w.-]*$/.test(name) ? name : `attr_${name}`;
+      const value = attribute.isClass ? attribute.className : String(attribute.value);
+      return `${validName}="${HeapNode.escapeXml(value)}"`;
+    });
+    const xmlText = this.getXmlText();
+    const children = this.children;
+
+    const openingTag = `<${tagName}${attributes.length > 0 ? ` ${attributes.join(' ')}` : ''}`;
+    if (children.length === 0) {
+      return xmlText == null
+        ? `${indent}${openingTag} />`
+        : `${indent}${openingTag}>${HeapNode.escapeXml(xmlText)}</${tagName}>`;
+    }
+
+    const lines = [`${indent}${openingTag}>`];
+    if (xmlText != null) {
+      lines.push(`${'  '.repeat(level + 1)}${HeapNode.escapeXml(xmlText)}`);
+    }
+    for (const child of children) {
+      lines.push(child.toXml(level + 1));
+    }
+    lines.push(`${indent}</${tagName}>`);
+    return lines.join('\n');
+  }
+
+  protected getXmlText(): string | null {
+    return null;
+  }
+
+  private static escapeXml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
   /** Finds a direct child with this tag name or class name. */
   public findChild(tagOrClassName: string): HeapNode | null {
     return this.children.find((child) =>

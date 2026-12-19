@@ -31,6 +31,16 @@ describe('HeapImporter', () => {
     expect(treeC).toEqual(treeB);
   });
 
+  it('serializes the version C heap tree as nested XML', () => {
+    const importer = parseBlockDiagram(fixturePath3, HeapFileVersion.C);
+    const xml = importer.roots.map((node) => node.toXml()).join('\n');
+
+    expect(xml).toContain('<SL__rootObject class="oHExt" uid="2">');
+    expect(xml).toMatch(/<objFlags>\d+<\/objFlags>/);
+    expect(xml).toContain('<typeDesc>TypeID(');
+    expect(xml).toContain('</SL__rootObject>');
+  });
+
   it('parses the termBounds rectangle in the version C fixture', () => {
     const importer = parseBlockDiagram(fixturePath3, HeapFileVersion.C);
     const parameter = importer.nodes.find((node) =>
@@ -51,5 +61,6 @@ describe('HeapImporter', () => {
       bottom: bounds.bottom,
       right: bounds.right,
     }).toEqual({ top: 0, left: 10, bottom: 17, right: 21 });
+    expect(bounds.toXml()).toBe('<termBounds>(0, 10, 17, 21)</termBounds>');
   });
 });

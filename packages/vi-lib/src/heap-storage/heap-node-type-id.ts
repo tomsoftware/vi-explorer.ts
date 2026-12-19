@@ -8,6 +8,10 @@ import { HeapNodeStdInt } from './heap-node-std-int';
 export class HeapNodeTypeId extends HeapNodeStdInt {
   private static readonly loggingTypeId = new Logger('HeapNodeTypeId');
 
+  protected override getXmlText(): string {
+    return `TypeID(${this.value})`;
+  }
+
    public override parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void {
 
     if (!content.hasReader) {
