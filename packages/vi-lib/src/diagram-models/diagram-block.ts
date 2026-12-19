@@ -1,4 +1,5 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DiagramBounds, DiagramObject } from "./diagram-object";
@@ -15,7 +16,7 @@ export class DiagramBlock extends DiagramObject {
   public readonly primResId: number | null;
 
   public get className() {
-    return this.sourceNode.className ?? '';
+    return HeapNodeBasicClass.getClassName(this.sourceNode) ?? '';
   }
 
   public constructor(
@@ -33,7 +34,7 @@ export class DiagramBlock extends DiagramObject {
   }
 
   public static getRenderableBounds(node: HeapNode): DiagramBounds | null {
-    const className = node.className;
+    const className = HeapNodeBasicClass.getClassName(node);
     const bounds = this.readBounds(node);
     if (
       className == null
@@ -52,7 +53,7 @@ export class DiagramBlock extends DiagramObject {
       const value = this.sourceNode.findNodeUntil(tagName, (child) =>
         child.tagName === 'diagramList'
         || child.tagName === 'sequenceList'
-        || child.className === 'diag',
+        || HeapNodeBasicClass.getClassName(child) === 'diag',
       );
       if (value instanceof HeapNodeString) {
         const label = value.value.asAscii.trim();

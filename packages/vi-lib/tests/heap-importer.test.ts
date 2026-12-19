@@ -4,11 +4,14 @@ import { BufferedFile } from '@tomsoftware/virtual-fs';
 import { describe, expect, it } from 'vitest';
 import { HeapFileVersion } from '../src/heap-storage/heap-importer-context';
 import { HeapImporter } from '../src/heap-storage/heap-importer';
-import { HeapNodeBasic } from '../src/heap-storage/heap-node-basic';
+import { HeapNode } from '../src/heap-storage/heap-node';
+import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
 import { HeapNodeBasicList } from '../src/heap-storage/heap-node-basic-list';
+import { HeapNodeBool } from '../src/heap-storage/heap-node-bool';
 import { HeapNodeColor } from '../src/heap-storage/heap-node-color';
 import { HeapNodeRect } from '../src/heap-storage/heap-node-rect';
 import { HeapNodeStdInt } from '../src/heap-storage/heap-node-std-int';
+import { HeapNodeString } from '../src/heap-storage/heap-node-string';
 import { ViFile } from '../src/vi-file';
 
 const fixturePath2 = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
@@ -26,6 +29,12 @@ function parseBlockDiagram(fixturePath: string, version: HeapFileVersion): HeapI
 }
 
 describe('HeapImporter', () => {
+  it('keeps value heap nodes directly under HeapNode', () => {
+    expect(Object.getPrototypeOf(HeapNodeBool.prototype)).toBe(HeapNode.prototype);
+    expect(Object.getPrototypeOf(HeapNodeColor.prototype)).toBe(HeapNode.prototype);
+    expect(Object.getPrototypeOf(HeapNodeString.prototype)).toBe(HeapNode.prototype);
+  });
+
   it('creates the same heap-node tree from both 8.6 VI fixtures', () => {
     const versionB = parseBlockDiagram(fixturePath2, HeapFileVersion.B);
     const versionC = parseBlockDiagram(fixturePath3, HeapFileVersion.C);
@@ -48,30 +57,31 @@ describe('HeapImporter', () => {
   it('parses and serializes image resource references in the version B fixture', () => {
     const importer = parseBlockDiagram(fixturePath2, HeapFileVersion.B);
     const image = importer.nodes.find((node) => {
-      if (!(node instanceof HeapNodeBasic) || node.tagName !== 'image') {
+      if (!(node instanceof HeapNodeBasicClass) || node.tagName !== 'image') {
         return false;
       }
       const imageResId = node.findChild('ImageResID');
       return imageResId instanceof HeapNodeStdInt && imageResId.value === -11;
     });
 
-    if (!(image instanceof HeapNodeBasic)) {
+    if (!(image instanceof HeapNodeBasicClass)) {
       throw new Error('Could not find image node with ImageResID -11');
     }
 
-    expect(image.className).toBe('Image');
+    expect(HeapNodeBasicClass.getClassName(image)).toBe('Image');
+    expect(importer.roots[0].findNode('Image')).toBe(image);
     expect(image.toXml()).toBe(
       '<image class="Image">\n  <ImageResID>-11</ImageResID>\n</image>',
     );
 
     const arrayElements = importer.nodes.filter((node) => node.tagName === 'SL__arrayElement');
     expect(arrayElements.length).toBeGreaterThan(0);
-    expect(arrayElements.every((node) => node instanceof HeapNodeBasic)).toBe(true);
+    expect(arrayElements.every((node) => node instanceof HeapNodeBasicClass)).toBe(true);
 
     for (const tagName of ['SL__rootObject', 'root', 'dco']) {
       const nodes = importer.nodes.filter((node) => node.tagName === tagName);
       expect(nodes.length).toBeGreaterThan(0);
-      expect(nodes.every((node) => node instanceof HeapNodeBasic)).toBe(true);
+      expect(nodes.every((node) => node instanceof HeapNodeBasicClass)).toBe(true);
     }
 
     for (const tagName of [
@@ -121,7 +131,7 @@ describe('HeapImporter', () => {
   it('parses the termBounds rectangle in the version C fixture', () => {
     const importer = parseBlockDiagram(fixturePath3, HeapFileVersion.C);
     const parameter = importer.nodes.find((node) =>
-      node.className === 'parm' && node.getUid() === 365,
+      HeapNodeBasicClass.getClassName(node) === 'parm' && node.getUid() === 365,
     );
     if (parameter == null) {
       throw new Error('Could not find parm node with UID 365 in version C fixture');

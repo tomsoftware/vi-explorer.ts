@@ -1,4 +1,5 @@
 import { HeapNode } from '../heap-storage/heap-node';
+import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { DiagramObject, DiagramPoint } from './diagram-object';
 import type { BlockDiagramModel } from './block-diagram-model';
 
@@ -11,7 +12,7 @@ export abstract class BaseSubDiagram {
     public readonly frameNodes: HeapNode[],
     public readonly frames: BlockDiagramModel[],
   ) {
-    this.name = ownerNode.className ?? 'Structure';
+    this.name = HeapNodeBasicClass.getClassName(ownerNode) ?? 'Structure';
   }
 
   protected getFrameOffsets(): DiagramPoint[] {

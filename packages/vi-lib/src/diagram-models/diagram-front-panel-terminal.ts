@@ -1,4 +1,5 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DiagramBounds, DiagramObject } from "./diagram-object";
 
@@ -27,7 +28,7 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
   ): DiagramFrontPanelTerminal | null {
     const bounds = this.readBounds(node);
     if (
-      node.className !== 'fPTerm'
+      HeapNodeBasicClass.getClassName(node) !== 'fPTerm'
       || bounds == null
       || bounds.right <= bounds.left
       || bounds.bottom <= bounds.top

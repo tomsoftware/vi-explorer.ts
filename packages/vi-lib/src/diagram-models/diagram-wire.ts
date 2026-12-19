@@ -1,5 +1,6 @@
 import { Logger } from "@tomsoftware/logger";
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeCompressedWireTable } from "../heap-storage/heap-node-compressed-wire-table";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { DiagramObject, DiagramPoint } from "./diagram-object";
@@ -30,29 +31,30 @@ export class DiagramWire extends DiagramObject {
       const termRects = terms
         .map((term) => DiagramWire.findScopedNode(
           term,
-          term.className === 'fPTerm' ? 'bounds' : 'termBounds',
+          HeapNodeBasicClass.getClassName(term) === 'fPTerm' ? 'bounds' : 'termBounds',
         ))
         .filter((rect): rect is HeapNodeRect => rect instanceof HeapNodeRect);
       const minLeft = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.left)) : 0;
       const minTop = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.top)) : 0;
       const maxRight = termRects.length > 0 ? Math.max(...termRects.map((rect) => rect.right)) : 0;
       const maxBottom = termRects.length > 0 ? Math.max(...termRects.map((rect) => rect.bottom)) : 0;
-      const offsetX = node.className === 'prim' && bounds != null
+      const offsetX = HeapNodeBasicClass.getClassName(node) === 'prim' && bounds != null
         ? (bounds.right - bounds.left - (maxRight - minLeft)) / 2 - minLeft
         : 0;
-      const offsetY = node.className === 'prim' && bounds != null
+      const offsetY = HeapNodeBasicClass.getClassName(node) === 'prim' && bounds != null
         ? (bounds.bottom - bounds.top - (maxBottom - minTop)) / 2 - minTop
         : 0;
-      const baseX = bounds != null && node.className !== 'sRN' && node.className !== 'hiddenFBNode'
+      const nodeClassName = HeapNodeBasicClass.getClassName(node);
+      const baseX = bounds != null && nodeClassName !== 'sRN' && nodeClassName !== 'hiddenFBNode'
         ? bounds.left
         : 0;
-      const baseY = bounds != null && node.className !== 'sRN' && node.className !== 'hiddenFBNode'
+      const baseY = bounds != null && nodeClassName !== 'sRN' && nodeClassName !== 'hiddenFBNode'
         ? bounds.top
         : 0;
 
-      const diagramTerms = node.className === 'term' ? [node, ...terms] : terms;
+      const diagramTerms = nodeClassName === 'term' ? [node, ...terms] : terms;
       for (const term of diagramTerms) {
-        const isFrontPanelTerminal = term.className === 'fPTerm';
+        const isFrontPanelTerminal = HeapNodeBasicClass.getClassName(term) === 'fPTerm';
         const rect = DiagramWire.findScopedNode(
           term,
           isFrontPanelTerminal ? 'bounds' : 'termBounds',
@@ -66,7 +68,7 @@ export class DiagramWire extends DiagramObject {
         } else {
           const dco = DiagramWire.findScopedNode(term, 'bDConstDCO');
           const ddo = dco == null ? null : DiagramWire.findScopedNode(dco, 'ddo');
-          const cluster = ddo?.className === 'stdClust'
+          const cluster = ddo != null && HeapNodeBasicClass.getClassName(ddo) === 'stdClust'
             ? ddo
             : ddo == null
               ? null
@@ -171,7 +173,7 @@ export class DiagramWire extends DiagramObject {
   private static isDiagramBoundary(node: HeapNode): boolean {
     return node.tagName === 'diagramList'
       || node.tagName === 'sequenceList'
-      || node.className === 'diag';
+      || HeapNodeBasicClass.getClassName(node) === 'diag';
   }
 
   private static findScopedNode(node: HeapNode, tagOrClassName: string): HeapNode | null {

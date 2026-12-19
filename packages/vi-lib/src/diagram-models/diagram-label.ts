@@ -1,4 +1,5 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DiagramBounds, DiagramObject } from "./diagram-object";
 
@@ -13,7 +14,7 @@ export class DiagramLabel extends DiagramObject {
   }
 
   public static fromHeapNode(node: HeapNode): DiagramLabel | null {
-    if (node.className !== 'label' || this.readBounds(node) == null) {
+    if (HeapNodeBasicClass.getClassName(node) !== 'label' || this.readBounds(node) == null) {
       return null;
     }
     const label = new DiagramLabel(node);

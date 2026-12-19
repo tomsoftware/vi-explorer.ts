@@ -1,4 +1,5 @@
 import { HeapNode } from '../heap-storage/heap-node';
+import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { DiagramBlock } from './diagram-block';
 import { DiagramClusterConstant } from './diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
@@ -117,7 +118,7 @@ export class BlockDiagramModel {
 
   private static findDiagram(nodes: HeapNode[]): HeapNode | null {
     for (const node of nodes) {
-      if (node.className === 'diag') {
+      if (HeapNodeBasicClass.getClassName(node) === 'diag') {
         return node;
       }
       const nested = node.findNodeUntil('diag', BlockDiagramModel.isDiagramBoundary);
@@ -131,7 +132,7 @@ export class BlockDiagramModel {
   private static isDiagramBoundary(node: HeapNode): boolean {
     return node.tagName === 'diagramList'
       || node.tagName === 'sequenceList'
-      || node.className === 'diag';
+      || HeapNodeBasicClass.getClassName(node) === 'diag';
   }
 
   private static getDiagramElements(diagram: HeapNode): HeapNode[] {
@@ -177,7 +178,7 @@ export class BlockDiagramModel {
     const signalList = diagram.findChild('signalList');
     const wires: DiagramWire[] = [];
     for (const signal of signalList?.children ?? []) {
-      if (signal.className !== 'signal') {
+      if (HeapNodeBasicClass.getClassName(signal) !== 'signal') {
         continue;
       }
       const wire = new DiagramWire(signal, terminalPositions);
@@ -192,7 +193,7 @@ export class BlockDiagramModel {
     const signalList = diagram.findChild('signalList');
     const indicatorUids = new Set<number>();
     for (const signal of signalList?.children ?? []) {
-      if (signal.className !== 'signal') {
+      if (HeapNodeBasicClass.getClassName(signal) !== 'signal') {
         continue;
       }
       const termList = signal.findChild('termList');

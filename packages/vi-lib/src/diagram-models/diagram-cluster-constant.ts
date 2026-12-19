@@ -1,4 +1,5 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
@@ -33,13 +34,13 @@ export class DiagramClusterConstant extends DiagramObject {
     node: HeapNode,
     origin: { x: number; y: number },
   ): DiagramClusterConstant | null {
-    if (node.className !== 'term') {
+    if (HeapNodeBasicClass.getClassName(node) !== 'term') {
       return null;
     }
 
     const dco = node.findChild('bDConstDCO');
     const ddo = dco?.children.find((child) => child.tagName === 'ddo') ?? null;
-    const displayNode = ddo?.className === 'stdClust'
+    const displayNode = ddo != null && HeapNodeBasicClass.getClassName(ddo) === 'stdClust'
       ? ddo
       : ddo?.findChild('stdClust') ?? null;
     if (displayNode == null || this.readOwnBounds(displayNode) == null) {

@@ -14,7 +14,7 @@ import { HeapNodeTDDataFillLeaf } from './heap-node-td-data-fill-leaf';
 import { HeapNodeTypeId } from './heap-node-type-id';
 import { HeapNodeUnknown } from './heap-node-unknown';
 import { HeapNodeCompressedWireTable } from './heap-node-compressed-wire-table';
-import { HeapNodeBasic } from './heap-node-basic';
+import { HeapNodeBasicClass } from './heap-node-basic-class';
 import { HeapNodeBasicList } from './heap-node-basic-list';
 import { HeapNodeColor } from './heap-node-color';
 import { HeapFileVersion, HeapImporterContext, HeapNodeScope } from './heap-importer-context';
@@ -30,7 +30,7 @@ const RECT_TAGS = new Set([
 ]);
 const POINT_TAGS = new Set(['origin', 'minPaneSize', 'minPanelSize', 'termHotPoint', 'MinButSize', 'nRC', 'oRC']);
 const COLOR_TAGS = new Set(['fgColor', 'bgColor']);
-const BASIC_TAGS = new Set([
+const BASIC_CLASS_TAGS = new Set([
   'image', 'SL__arrayElement', 'SL__rootObject', 'root', 'dco', 'ddo', 'textRec', 'label',
   'textRec', 'textRec', 'selString', 'paneHierarchy', 'caseSelDCO'
 ]);
@@ -220,8 +220,8 @@ export class HeapImporter {
     if (BASIC_LIST_TAGS.has(tagName)) {
       return new HeapNodeBasicList(tagId, scopeInfo, offset);
     }
-    if (BASIC_TAGS.has(tagName)) {
-      return new HeapNodeBasic(tagId, scopeInfo, offset);
+    if (BASIC_CLASS_TAGS.has(tagName)) {
+      return new HeapNodeBasicClass(tagId, scopeInfo, offset);
     }
     if (COLOR_TAGS.has(tagName)) {
       return new HeapNodeColor(tagId, scopeInfo, offset);
@@ -272,7 +272,7 @@ export class HeapImporter {
 
   private static parentClassName(node: HeapNode | null, parents: Map<HeapNode, HeapNode>): string | null {
     while (node != null) {
-      const className = node.className;
+      const className = HeapNodeBasicClass.getClassName(node);
       if (className != null) {
         return className;
       }

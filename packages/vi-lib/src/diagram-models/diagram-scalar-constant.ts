@@ -1,4 +1,5 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
@@ -57,20 +58,21 @@ export class DiagramScalarConstant extends DiagramObject {
     origin: { x: number; y: number },
     dfds: DFDS | null = null,
   ): DiagramScalarConstant | null {
-    if (node.className !== "term") {
+    if (HeapNodeBasicClass.getClassName(node) !== "term") {
       return null;
     }
 
     const dco = node.findChild("bDConstDCO");
     const ddo = dco?.children.find((child) => child.tagName === "ddo") ?? null;
-    const display = ddo?.className === "stdNum" || ddo?.className === "stdString"
+    const displayClassName = ddo == null ? null : HeapNodeBasicClass.getClassName(ddo);
+    const display = displayClassName === "stdNum" || displayClassName === "stdString"
       ? ddo
       : ddo?.findChild("stdNum") ?? ddo?.findChild("stdString") ?? null;
     if (display == null) {
       return null;
     }
 
-    const kind = display.className === "stdString" ? "string" : "number";
+    const kind = HeapNodeBasicClass.getClassName(display) === "stdString" ? "string" : "number";
     if (this.readDisplayBounds(display) == null) {
       return null;
     }
@@ -88,7 +90,7 @@ export class DiagramScalarConstant extends DiagramObject {
 
     const partsList = node.children.find((child) => child.tagName === "partsList");
     const parts = (partsList?.children ?? [])
-      .filter((part) => part.className !== "label")
+      .filter((part) => HeapNodeBasicClass.getClassName(part) !== "label")
       .map((part) => this.readBounds(part))
       .filter((partBounds): partBounds is DiagramBounds => partBounds != null);
     if (parts.length === 0) {

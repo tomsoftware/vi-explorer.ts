@@ -799,7 +799,7 @@ export class HeapNodeConstants {
   }
 
   public static getFieldNameByTypeId(id: number): string {
-    return this.objectTypeNames[id] ?? id.toString();
+    return this.objectTypeNames[id] ?? 'tag_' + id.toString();
   }
 
   public static getClassNameById(classId: number): string {

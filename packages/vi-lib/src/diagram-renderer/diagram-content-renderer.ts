@@ -13,6 +13,7 @@ import { DiagramScalarConstant } from '../diagram-models/diagram-scalar-constant
 import { svgElement, type SvgElementNode } from './svg-node';
 import type { SvgRenderContext } from './svg-render-context';
 import { WireRenderer } from './wire-renderer';
+import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 
 export class DiagramContentRenderer {
   public static render(
@@ -32,12 +33,13 @@ export class DiagramContentRenderer {
     context: SvgRenderContext,
   ): SvgElementNode {
     if (object instanceof DiagramObjectGroup) {
+      const sourceClassName = HeapNodeBasicClass.getClassName(object.sourceNode);
       return svgElement('g', {
         class: 'diagram-source-element',
         'data-heap-tag': object.sourceNode.tagName,
-        ...(object.sourceNode.className == null
+        ...(sourceClassName == null
           ? {}
-          : { 'data-heap-class': object.sourceNode.className }),
+          : { 'data-heap-class': sourceClassName }),
         ...(object.children.length === 0 ? { 'data-unmodeled': 'true' } : {}),
       }, object.children.map((child) =>
         DiagramContentRenderer.renderObject(child, context),

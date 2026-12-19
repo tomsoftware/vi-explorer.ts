@@ -1,4 +1,5 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 
 export interface DiagramBounds {
@@ -31,7 +32,7 @@ export abstract class DiagramObject {
       'bounds',
       (child) => child.tagName === 'diagramList'
         || child.tagName === 'sequenceList'
-        || child.className === 'diag',
+        || HeapNodeBasicClass.getClassName(child) === 'diag',
     );
     if (!(rect instanceof HeapNodeRect)) {
       return null;
@@ -47,7 +48,7 @@ export abstract class DiagramObject {
   public requireBounds(node: HeapNode = this.sourceNode): DiagramBounds {
     const bounds = DiagramObject.readBounds(node);
     if (bounds == null) {
-      throw new Error(`Diagram element ${node.className ?? node.tagName} has no bounds`);
+      throw new Error(`Diagram element ${HeapNodeBasicClass.getClassName(node) ?? node.tagName} has no bounds`);
     }
     return bounds;
   }

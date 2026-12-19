@@ -28,9 +28,7 @@ export abstract class HeapNode {
   /** Serializes this node and its descendants as LabVIEW-style heap XML. */
   public toXml(level = 0): string {
     const indent = '  '.repeat(level);
-    const tagName = /^[A-Za-z_][\w.-]*$/.test(this.tagName)
-      ? this.tagName
-      : `tag_${this.tagName}`;
+    const tagName = this.tagName;
     const attributes = this.attributes.map((attribute) => {
       const name = attribute.isClass ? 'class' : attribute.attributeTypeName;
       const validName = /^[A-Za-z_][\w.-]*$/.test(name) ? name : `attr_${name}`;
@@ -62,6 +60,10 @@ export abstract class HeapNode {
     return null;
   }
 
+  protected matchesName(name: string): boolean {
+    return this.tagName === name;
+  }
+
   private static escapeXml(value: string): string {
     return value
       .replace(/&/g, '&amp;')
@@ -74,14 +76,14 @@ export abstract class HeapNode {
   /** Finds a direct child with this tag name or class name. */
   public findChild(tagOrClassName: string): HeapNode | null {
     return this.children.find((child) =>
-      child.tagName === tagOrClassName || child.className === tagOrClassName,
+      child.matchesName(tagOrClassName),
     ) ?? null;
   }
 
   /** Finds all direct children with this tag name or class name. */
   public findChildren(tagOrClassName: string): HeapNode[] {
     return this.children.filter((child) =>
-      child.tagName === tagOrClassName || child.className === tagOrClassName,
+      child.matchesName(tagOrClassName),
     );
   }
 
@@ -91,7 +93,7 @@ export abstract class HeapNode {
     isBoundary: (node: HeapNode) => boolean,
   ): HeapNode | null {
     for (const child of this.children) {
-      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+      if (child.matchesName(tagOrClassName)) {
         return child;
       }
       if (isBoundary(child)) {
@@ -112,7 +114,7 @@ export abstract class HeapNode {
   ): HeapNode[] {
     const found: HeapNode[] = [];
     for (const child of this.children) {
-      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+      if (child.matchesName(tagOrClassName)) {
         found.push(child);
       }
       if (!isBoundary(child)) {
@@ -125,7 +127,7 @@ export abstract class HeapNode {
   /** Finds the first descendant with this tag name or class name. */
   public findNode(tagOrClassName: string): HeapNode | null {
     for (const child of this.children) {
-      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+      if (child.matchesName(tagOrClassName)) {
         return child;
       }
       const nested = child.findNode(tagOrClassName);
@@ -140,7 +142,7 @@ export abstract class HeapNode {
   public findNodes(tagOrClassName: string): HeapNode[] {
     const found: HeapNode[] = [];
     for (const child of this.children) {
-      if (child.tagName === tagOrClassName || child.className === tagOrClassName) {
+      if (child.matchesName(tagOrClassName)) {
         found.push(child);
       }
       found.push(...child.findNodes(tagOrClassName));
@@ -172,17 +174,6 @@ export abstract class HeapNode {
       found.push(...child.findNodesType(nodeType));
     }
     return found;
-  }
-
-  /** Returns the class name defined by this node's attributes, if present. */
-  public get className(): string | null {
-    const atr = this.attributes;
-    for(const a of atr) {
-      if (a.isClass) {
-        return a.className;
-      }
-    }
-    return null;
   }
 
   /** Returns the UID of this node, if present. */

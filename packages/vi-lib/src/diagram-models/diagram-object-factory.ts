@@ -1,4 +1,5 @@
 import { HeapNode } from '../heap-storage/heap-node';
+import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { BaseSubDiagram } from './base-sub-diagram';
 import { DiagramBlock } from './diagram-block';
 import { DiagramCaseStructure } from './diagram-case-structure';
@@ -54,10 +55,11 @@ export class DiagramObjectFactory {
     context: DiagramObjectBuildContext,
     origin: DiagramPoint,
   ): DiagramObject | null {
-    if (node.className === 'label') {
+    const className = HeapNodeBasicClass.getClassName(node);
+    if (className === 'label') {
       return DiagramLabel.fromHeapNode(node);
     }
-    if (node.className === 'fPTerm') {
+    if (className === 'fPTerm') {
       if (context.modeledTerminalNodes.has(node)) {
         return null;
       }
@@ -67,7 +69,7 @@ export class DiagramObjectFactory {
       }
       return terminal;
     }
-    if (node.className === 'term') {
+    if (className === 'term') {
       return DiagramClusterConstant.fromHeapNode(node, origin)
         ?? DiagramScalarConstant.fromHeapNode(node, origin, context.dfds);
     }
@@ -88,7 +90,7 @@ export class DiagramObjectFactory {
         const object = this.createKnownObject(child, context, origin);
         if (object != null) {
           children.push(object);
-        } else if (child.className !== 'fPTerm') {
+        } else if (HeapNodeBasicClass.getClassName(child) !== 'fPTerm') {
           visit(child);
         }
       }
@@ -119,10 +121,11 @@ export class DiagramObjectFactory {
         : [{ frameNode, frameDiagram, index }];
     });
     const frameNodes = frameEntries.map(({ frameNode }) => frameNode);
+    const ownerClassName = HeapNodeBasicClass.getClassName(ownerNode);
     const frames = frameEntries.map(({ frameNode, frameDiagram, index }) =>
       context.createFrameModel(
         frameDiagram,
-        `${ownerNode.className ?? 'Structure'} — frame ${index + 1}`,
+        `${ownerClassName ?? 'Structure'} — frame ${index + 1}`,
         ownerNode,
         this.getSubDiagramTerminalPositions(
           ownerNode,
@@ -131,10 +134,10 @@ export class DiagramObjectFactory {
       ),
     );
 
-    if (ownerNode.className === 'forLoop' || ownerNode.className === 'whileLoop') {
+    if (ownerClassName === 'forLoop' || ownerClassName === 'whileLoop') {
       return new DiagramForLoop(ownerNode, frameNodes, frames);
     }
-    if (ownerNode.className === 'flatSequence' || sequenceList != null) {
+    if (ownerClassName === 'flatSequence' || sequenceList != null) {
       return new DiagramFlatSequence(ownerNode, frameNodes, frames);
     }
     return new DiagramCaseStructure(ownerNode, frameNodes, frames);
@@ -171,10 +174,11 @@ export class DiagramObjectFactory {
   }
 
   private static getOrigin(node: HeapNode): DiagramPoint {
+    const className = HeapNodeBasicClass.getClassName(node);
     if (
-      node.className === 'term'
-      || node.className === 'sRN'
-      || node.className === 'hiddenFBNode'
+      className === 'term'
+      || className === 'sRN'
+      || className === 'hiddenFBNode'
     ) {
       return { x: 0, y: 0 };
     }
@@ -185,6 +189,6 @@ export class DiagramObjectFactory {
   private static isDiagramBoundary(node: HeapNode): boolean {
     return node.tagName === 'diagramList'
       || node.tagName === 'sequenceList'
-      || node.className === 'diag';
+      || HeapNodeBasicClass.getClassName(node) === 'diag';
   }
 }
