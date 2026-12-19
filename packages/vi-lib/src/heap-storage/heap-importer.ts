@@ -12,8 +12,11 @@ import { HeapNodeString } from './heap-node-string';
 import { HeapNodeTDDataFill } from './heap-node-td-data-fill';
 import { HeapNodeTDDataFillLeaf } from './heap-node-td-data-fill-leaf';
 import { HeapNodeTypeId } from './heap-node-type-id';
-import { HeapNodeGeneric } from './heap-node-generic';
+import { HeapNodeUnknown } from './heap-node-unknown';
 import { HeapNodeCompressedWireTable } from './heap-node-compressed-wire-table';
+import { HeapNodeBasic } from './heap-node-basic';
+import { HeapNodeBasicList } from './heap-node-basic-list';
+import { HeapNodeColor } from './heap-node-color';
 import { HeapFileVersion, HeapImporterContext, HeapNodeScope } from './heap-importer-context';
 
 interface HeapReaders {
@@ -26,6 +29,14 @@ const RECT_TAGS = new Set([
   'docBounds', 'dynBounds', 'savedSize', 'termBounds',
 ]);
 const POINT_TAGS = new Set(['origin', 'minPaneSize', 'minPanelSize', 'termHotPoint', 'MinButSize', 'nRC', 'oRC']);
+const COLOR_TAGS = new Set(['fgColor', 'bgColor']);
+const BASIC_TAGS = new Set([
+  'image', 'SL__arrayElement', 'SL__rootObject', 'root', 'dco', 'ddo', 'textRec', 'label',
+  'textRec', 'textRec', 'selString', 'paneHierarchy', 'caseSelDCO'
+]);
+const BASIC_LIST_TAGS = new Set([
+  'zPlaneList', 'termList', 'tunnelList', 'diagramList', 'nodeList', 'signalList', 'dcoList', 'partsList', 'table', 'ddoList'
+]);
 const STRING_TAGS = new Set([
   'format', 'methName', 'nodeName', 'tagDLLName', 'DefaultData', 'PropItemName', 'plotName', 'name', 'tag', 'text',
 ]);
@@ -38,6 +49,7 @@ const BOOL_TAGS = new Set([
 const STRING_ARRAY_TAGS = new Set(['strings', 'rowHeaders', 'columnHeaders', 'multiDimArrayElems']);
 const INT_ARRAY_TAGS = new Set(['arrayIndices', 'arraySelectionStart', 'arraySelectionEnd', 'multiDimArraySizes']);
 const STD_INT_TAGS = new Set([
+  'ImageResID',
   'activeMarker', 'partID', 'partOrder', 'objFlags', 'howGrow', 'masterPart', 'conId', 'dIdx',
   'dcoFiller', 'dsw', 'rsrcID', 'conNum', 'firstNodeIdx', 'graphType', 'GraphActivePlot',
   'GraphActivePort', 'GraphActiveCursor', 'GraphMinPlotNum', 'GVNGrowTerms', 'GVNMaxGrowTerms',
@@ -205,6 +217,15 @@ export class HeapImporter {
     if (tagName === 'compressedWireTable') {
       return new HeapNodeCompressedWireTable(tagId, scopeInfo, offset);
     }
+    if (BASIC_LIST_TAGS.has(tagName)) {
+      return new HeapNodeBasicList(tagId, scopeInfo, offset);
+    }
+    if (BASIC_TAGS.has(tagName)) {
+      return new HeapNodeBasic(tagId, scopeInfo, offset);
+    }
+    if (COLOR_TAGS.has(tagName)) {
+      return new HeapNodeColor(tagId, scopeInfo, offset);
+    }
     if (RECT_TAGS.has(tagName)) {
       return new HeapNodeRect(tagId, scopeInfo, offset);
     }
@@ -246,7 +267,7 @@ export class HeapImporter {
 
     // unknown tag
     HeapImporter.logging.warn(`Unknown heap tag ${tagId} (${tagName}) at offset ${offset}`);
-    return new HeapNodeGeneric(tagId, scopeInfo, offset);
+    return new HeapNodeUnknown(tagId, scopeInfo, offset);
   }
 
   private static parentClassName(node: HeapNode | null, parents: Map<HeapNode, HeapNode>): string | null {

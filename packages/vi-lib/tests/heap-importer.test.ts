@@ -4,7 +4,11 @@ import { BufferedFile } from '@tomsoftware/virtual-fs';
 import { describe, expect, it } from 'vitest';
 import { HeapFileVersion } from '../src/heap-storage/heap-importer-context';
 import { HeapImporter } from '../src/heap-storage/heap-importer';
+import { HeapNodeBasic } from '../src/heap-storage/heap-node-basic';
+import { HeapNodeBasicList } from '../src/heap-storage/heap-node-basic-list';
+import { HeapNodeColor } from '../src/heap-storage/heap-node-color';
 import { HeapNodeRect } from '../src/heap-storage/heap-node-rect';
+import { HeapNodeStdInt } from '../src/heap-storage/heap-node-std-int';
 import { ViFile } from '../src/vi-file';
 
 const fixturePath2 = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
@@ -39,6 +43,79 @@ describe('HeapImporter', () => {
     expect(xml).toMatch(/<objFlags>\d+<\/objFlags>/);
     expect(xml).toContain('<typeDesc>TypeID(');
     expect(xml).toContain('</SL__rootObject>');
+  });
+
+  it('parses and serializes image resource references in the version B fixture', () => {
+    const importer = parseBlockDiagram(fixturePath2, HeapFileVersion.B);
+    const image = importer.nodes.find((node) => {
+      if (!(node instanceof HeapNodeBasic) || node.tagName !== 'image') {
+        return false;
+      }
+      const imageResId = node.findChild('ImageResID');
+      return imageResId instanceof HeapNodeStdInt && imageResId.value === -11;
+    });
+
+    if (!(image instanceof HeapNodeBasic)) {
+      throw new Error('Could not find image node with ImageResID -11');
+    }
+
+    expect(image.className).toBe('Image');
+    expect(image.toXml()).toBe(
+      '<image class="Image">\n  <ImageResID>-11</ImageResID>\n</image>',
+    );
+
+    const arrayElements = importer.nodes.filter((node) => node.tagName === 'SL__arrayElement');
+    expect(arrayElements.length).toBeGreaterThan(0);
+    expect(arrayElements.every((node) => node instanceof HeapNodeBasic)).toBe(true);
+
+    for (const tagName of ['SL__rootObject', 'root', 'dco']) {
+      const nodes = importer.nodes.filter((node) => node.tagName === tagName);
+      expect(nodes.length).toBeGreaterThan(0);
+      expect(nodes.every((node) => node instanceof HeapNodeBasic)).toBe(true);
+    }
+
+    for (const tagName of [
+      'zPlaneList', 'termList', 'tunnelList', 'diagramList', 'nodeList', 'signalList', 'dcoList',
+    ]) {
+      const nodes = importer.nodes.filter((node) => node.tagName === tagName);
+      expect(nodes.length).toBeGreaterThan(0);
+      expect(nodes.every((node) => node instanceof HeapNodeBasicList)).toBe(true);
+    }
+
+    const zPlaneList = importer.nodes.find((node) =>
+      node instanceof HeapNodeBasicList && node.tagName === 'zPlaneList',
+    );
+    expect(zPlaneList).toBeInstanceOf(HeapNodeBasicList);
+    if (!(zPlaneList instanceof HeapNodeBasicList)) {
+      throw new Error('Could not find zPlaneList');
+    }
+    expect(zPlaneList.elements).toBeGreaterThan(0);
+    expect(zPlaneList.toXml()).toContain(`elements="${zPlaneList.elements}"`);
+  });
+
+  it('parses and serializes foreground and background colors in the version B fixture', () => {
+    const importer = parseBlockDiagram(fixturePath2, HeapFileVersion.B);
+    const foreground = importer.nodes.find((node) =>
+      node instanceof HeapNodeColor && node.tagName === 'fgColor',
+    );
+    const background = importer.nodes.find((node) =>
+      node instanceof HeapNodeColor && node.tagName === 'bgColor',
+    );
+
+    expect(foreground).toBeInstanceOf(HeapNodeColor);
+    expect(background).toBeInstanceOf(HeapNodeColor);
+    if (!(foreground instanceof HeapNodeColor) || !(background instanceof HeapNodeColor)) {
+      throw new Error('Could not find foreground and background color nodes');
+    }
+
+    expect(foreground.value).toEqual(new Uint8Array([1, 0, 0, 0]));
+    expect([foreground.R, foreground.G, foreground.B, foreground.A]).toEqual([0, 0, 0, 1]);
+    expect(foreground.toHexColor).toBe('01000000');
+    expect(background.value).toEqual(new Uint8Array([0, 255, 255, 255]));
+    expect([background.R, background.G, background.B, background.A]).toEqual([255, 255, 255, 0]);
+    expect(background.toHexColor).toBe('00FFFFFF');
+    expect(foreground?.toXml()).toBe('<fgColor>01000000</fgColor>');
+    expect(background?.toXml()).toBe('<bgColor>00FFFFFF</bgColor>');
   });
 
   it('parses the termBounds rectangle in the version C fixture', () => {

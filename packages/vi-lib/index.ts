@@ -47,7 +47,10 @@ export * from './src/diagram-models/diagram-object';
 export * from './src/block-diagram-svg-renderer';
 
 export * from './src/heap-storage/heap-node';
-export * from './src/heap-storage/heap-node-generic';
+export * from './src/heap-storage/heap-node-unknown';
+export * from './src/heap-storage/heap-node-basic';
+export * from './src/heap-storage/heap-node-basic-list';
+export * from './src/heap-storage/heap-node-color';
 export * from './src/heap-storage/heap-node-compressed-wire-table';
 export * from './src/heap-storage/heap-content-wrapper';
 export * from './src/heap-storage/heap-node-bool';

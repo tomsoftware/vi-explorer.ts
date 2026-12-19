@@ -1,13 +1,14 @@
 
 export class HeapNodeConstants {
   private static objectTypeNames: { [key: number]: string } = {
+
     '-7': 'SL__rootObject',
     '-6': 'SL__arrayElement',
     '-5': 'SL__array',
     '-4': 'SL__reference',
     '-3': 'SL__object',
   
-
+    0: 'ImageResID',
     1: 'activeDiag', // 0
     2: 'activeMarker', // 1
     3: 'activePlot', // 2
@@ -784,7 +785,8 @@ export class HeapNodeConstants {
     351: 'FBoxLine',
     352: 'sceneGraphDisplayPart',
     353: 'fxpUnbundle',
-    354: 'fxpUnbundleDCO'
+    354: 'fxpUnbundleDCO',
+    600: 'Image'
   };
 
   public static getObjectNameById(id: number): string {
