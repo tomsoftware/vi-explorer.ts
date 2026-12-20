@@ -35,7 +35,7 @@ const BASIC_CLASS_TAGS = new Set([
   'textRec', 'textRec', 'selString', 'paneHierarchy', 'caseSelDCO'
 ]);
 const BASIC_LIST_TAGS = new Set([
-  'zPlaneList', 'termList', 'tunnelList', 'diagramList', 'nodeList', 'signalList', 'dcoList', 'partsList', 'table', 'ddoList'
+  'zPlaneList', 'termList', 'tunnelList', 'diagramList', 'nodeList', 'signalList', 'dcoList', 'partsList', 'table', 'ddoList', 'sequenceList'
 ]);
 const STRING_TAGS = new Set([
   'format', 'methName', 'nodeName', 'tagDLLName', 'DefaultData', 'PropItemName', 'plotName', 'name', 'tag', 'text',

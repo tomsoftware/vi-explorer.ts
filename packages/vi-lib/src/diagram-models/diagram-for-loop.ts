@@ -5,6 +5,7 @@ import { DiagramBlock } from './diagram-block';
 import { DiagramStructureBlock } from './diagram-structure-block';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
+import { HeapNodeHelper } from '../heap-storage/heap-node-helper';
 
 /** A loop body has one diagram frame, executed once per iteration. */
 export class DiagramForLoop extends BaseSubDiagram {
@@ -18,7 +19,7 @@ export class DiagramForLoop extends BaseSubDiagram {
       return null;
     }
 
-    const frameNode = diagramList.findChildByTagName('diag');
+    const frameNode = HeapNodeHelper.findChildByClassName(diagramList, 'diag')
     const frameEntries = frameNode instanceof HeapNodeBasicClass
       ? [{ frameNode, frameDiagram: frameNode, index: 0 }]
       : [];

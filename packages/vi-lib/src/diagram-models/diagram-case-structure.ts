@@ -5,6 +5,7 @@ import { DiagramBlock } from './diagram-block';
 import { DiagramStructureBlock } from './diagram-structure-block';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
+import { HeapNodeHelper } from '../heap-storage/heap-node-helper';
 
 /** A case-style structure exposes one selectable frame at a time. */
 export class DiagramCaseStructure extends BaseSubDiagram {
@@ -18,11 +19,12 @@ export class DiagramCaseStructure extends BaseSubDiagram {
       return null;
     }
 
-    const frameEntries = diagramList.findChildrenByTagName('diag').flatMap((frameNode, index) =>
-      frameNode instanceof HeapNodeBasicClass
-        ? [{ frameNode, frameDiagram: frameNode, index }]
-        : [],
-    );
+    const frameEntries = HeapNodeHelper.findChildrenByClassName(diagramList, 'diag')
+      .flatMap((frameNode, index) =>
+        frameNode instanceof HeapNodeBasicClass
+          ? [{ frameNode, frameDiagram: frameNode, index }]
+          : [],
+      );
     const frameNodes = frameEntries.map(({ frameNode }) => frameNode);
     const frames = this.createFrameModels(node, frameEntries, context);
     const subDiagram = new DiagramCaseStructure(node, frameNodes, frames);

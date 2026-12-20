@@ -9,6 +9,7 @@ import { DiagramWire } from './diagram-wire';
 import { diagramBoundsFromRect, DiagramPoint } from './diagram-object';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
+import { HeapNodeHelper } from '../heap-storage/heap-node-helper';
 
 /** A flat sequence displays all its frames side by side. */
 export class DiagramFlatSequence extends BaseSubDiagram {
@@ -29,7 +30,10 @@ export class DiagramFlatSequence extends BaseSubDiagram {
         return [];
       }
       const diagramList = frameNode.findChildByTagName('diagramList');
-      const frameDiagram = diagramList?.findChildByTagName('diag') ?? null;
+      if (diagramList == null) {
+        return [];
+      }
+      const frameDiagram = HeapNodeHelper.findChildByClassName(diagramList, 'diag') ?? null;
       return frameDiagram instanceof HeapNodeBasicClass
         ? [{ frameNode, frameDiagram, index }]
         : [];
