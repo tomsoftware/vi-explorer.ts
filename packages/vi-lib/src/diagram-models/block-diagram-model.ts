@@ -192,7 +192,7 @@ export class BlockDiagramModel {
       }
       subDiagram.frameNodes.forEach((frameNode, index) => {
         const offset = subDiagram.frameOffsets[index] ?? { x: 0, y: 0 };
-        for (const [uid, point] of DiagramStructureBlock.getSequenceFrameTerminalPositions(frameNode)) {
+        for (const [uid, point] of DiagramFlatSequence.getSequenceFrameTerminalPositions(frameNode)) {
           terminalPositions.set(uid, {
             x: bounds.left + offset.x + point.x,
             y: bounds.top + offset.y + point.y,

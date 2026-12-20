@@ -1,7 +1,9 @@
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { DiagramBlock } from './diagram-block';
+import { DiagramCaseStructure } from './diagram-case-structure';
 import { DiagramClusterConstant } from './diagram-cluster-constant';
-import { DiagramStructureBlock } from './diagram-structure-block';
+import { DiagramFlatSequence } from './diagram-flat-sequence';
+import { DiagramForLoop } from './diagram-for-loop';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
 import { DiagramLabel } from './diagram-label';
 import { DiagramObject, DiagramObjectGroup, DiagramPoint } from './diagram-object';
@@ -35,14 +37,10 @@ export class DiagramObjectFactory {
       DiagramClusterConstant.fromHeapNode(node, origin)
         ?? DiagramScalarConstant.fromHeapNode(node, origin, context.dfds)],
     ['prim', (node) => DiagramBlock.fromHeapNode(node)],
-    ['select', (node, context) =>
-      DiagramStructureBlock.createStructure(node, context)],
-    ['forLoop', (node, context) =>
-      DiagramStructureBlock.createStructure(node, context)],
-    ['whileLoop', (node, context) =>
-      DiagramStructureBlock.createStructure(node, context)],
-    ['flatSequence', (node, context) =>
-      DiagramStructureBlock.createStructure(node, context)],
+    ['select', (node, context) => DiagramCaseStructure.fromHeapNode(node, context)],
+    ['forLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
+    ['whileLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
+    ['flatSequence', (node, context) => DiagramFlatSequence.fromHeapNode(node, context)],
   ]);
 
   public static create(

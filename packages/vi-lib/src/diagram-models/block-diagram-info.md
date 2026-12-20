@@ -16,10 +16,10 @@ This note describes the TypeScript path from the LabVIEW heap to SVG and the con
 
 - The heap tree remains the source of truth. `DiagramObject.sourceNode` preserves provenance; model objects derive render data without cloning the heap payload or duplicating the full heap tree.
 - Visit every direct entry of the diagram's `zPlaneList` and `nodeList` in their heap order. Each entry becomes one root in `BlockDiagramModel.objects`; do not discover visual objects by recursively scanning its heap descendants.
-- Class-name dispatch in `DiagramObjectFactory` uses `knownTypes`; a recognized structure resolves only its own frames and subdiagram in `DiagramStructureBlock`. Unknown entries fall back to a bounded `DiagramBlock` or a `DiagramObjectGroup`.
+- Class-name dispatch in `DiagramObjectFactory` uses `knownTypes`; `DiagramCaseStructure`, `DiagramForLoop`, and `DiagramFlatSequence` each resolve their own explicit child list. Unknown entries fall back to a bounded `DiagramBlock` or a `DiagramObjectGroup`.
 - Empty groups are exposed through `unmodeledElements` and marked in the SVG with `data-unmodeled="true"`.
 - The object tree is authoritative. Typed getters such as `blocks`, `labels`, and `subDiagrams` are recomputed from it when requested; no flattened object lists or typed projections are cached.
-- `BlockDiagramModel` resolves each direct diagram-list entry with `DiagramObjectFactory`; the factory dispatches known class names through a creator map. `DiagramStructureBlock` resolves its own frames and subdiagram model.
+- `BlockDiagramModel` resolves each direct diagram-list entry with `DiagramObjectFactory`; the factory dispatches known class names through a creator map. Each concrete structure model is responsible for resolving its own frames.
 - SVG paint order follows object-tree order. Do not regroup blocks, constants, terminals, or labels into separate drawing passes: overlaps depend on order.
 - Nested frames are separate diagram scopes. A structure owns its subdiagram, but frame objects belong to their own `BlockDiagramModel`; traversals for the parent must not descend through `diagramList`, `sequenceList`, or a nested `diag`.
 
@@ -27,7 +27,7 @@ The object tree contains semantic render objects and unmodeled roots, not a seco
 
 ## Nested Diagrams and Wires
 
-Nested structures are owned by a [`DiagramStructureBlock`](./diagram-structure-block.ts), which composes a [`BaseSubDiagram`](./base-sub-diagram.ts). The concrete subdiagram models are [`DiagramForLoop`](./diagram-for-loop.ts), which owns one loop-body frame; [`DiagramFlatSequence`](./diagram-flat-sequence.ts), which owns all frames and saved horizontal offsets; and [`DiagramCaseStructure`](./diagram-case-structure.ts), which owns selectable frames. Their renderers keep loop bodies, side-by-side sequence frames, and selectable case frames distinct.
+Nested structures are represented by a [`DiagramStructureBlock`](./diagram-structure-block.ts), which composes a [`BaseSubDiagram`](./base-sub-diagram.ts). The concrete subdiagram models are [`DiagramForLoop`](./diagram-for-loop.ts), which resolves its loop-body frame; [`DiagramFlatSequence`](./diagram-flat-sequence.ts), which resolves its sequence frames and saved horizontal offsets; and [`DiagramCaseStructure`](./diagram-case-structure.ts), which resolves its selectable frames. Their renderers keep loop bodies, side-by-side sequence frames, and selectable case frames distinct.
 
 [`DiagramWire`](./diagram-wire.ts) resolves terminal UIDs within the local diagram. The optional `compressedWireTable` is decoded by [`HeapNodeCompressedWireTable`](../heap-storage/heap-node-compressed-wire-table.ts); when no route is available, a simple orthogonal fallback is used. Wires crossing structure tunnels can refer to a terminal UID on the parent block, so submodels receive the owner's tunnel positions in frame coordinates. When debugging a missing wire, check its UID, scope, and terminal position; unresolved endpoints produce a warning.
 
