@@ -87,6 +87,9 @@ describe('diagram render order', () => {
     const frontPanelTerminalUids = new Set(
       model.frontPanelTerminals.map(({ sourceNode }) => sourceNode.getUid()),
     );
+    const signalCount = model.node.findChildByTagName('signalList')?.children.filter(
+      (signal) => signal instanceof HeapNodeBasicClass && signal.matchesClassName('signal'),
+    ).length ?? 0;
     const inScopeObjects = model.objects.flatMap((object) => [...object.walk()]);
 
     const renderableObjects = getRenderedObjects(model);
@@ -104,7 +107,7 @@ describe('diagram render order', () => {
       && entry.getUid() != null
       && frontPanelTerminalUids.has(entry.getUid()),
     )).toBe(true);
-    expect(model.wires.length).toBeGreaterThan(0);
+    expect(model.wires).toHaveLength(signalCount);
     expect(model.subDiagrams.length).toBeGreaterThan(0);
     expect(model.blocks.filter((block) => block.className === 'mux')).toHaveLength(2);
     expect(model.subDiagrams.every((subDiagram) => subDiagram instanceof DiagramObject)).toBe(true);

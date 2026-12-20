@@ -28,18 +28,16 @@ export class DiagramWire extends DiagramObject {
       const bounds = boundsNode instanceof HeapNodeRect
         ? diagramBoundsFromRect(boundsNode)
         : null;
+      const nodeClassName = HeapNodeBasicClass.getClassName(node);
       const terms = [
         ...HeapNodeHelper.findNodesUntil(node, 'term', DiagramWire.isDiagramBoundary),
         ...HeapNodeHelper.findNodesUntil(node, 'fPTerm', DiagramWire.isDiagramBoundary),
       ];
-      const termRects = terms
-        .map((term) => {
-          if (HeapNodeBasicClass.getClassName(term) === 'fPTerm') {
-            return term.findChildByTagName('bounds');
-          }
-          const parameter = HeapNodeHelper.findChildByClassName(term, 'parm');
-          return parameter?.findChildByTagName('termBounds') ?? null;
-        })
+      const diagramTerms = nodeClassName === 'term' || nodeClassName === 'fPTerm'
+        ? [node, ...terms]
+        : terms;
+      const termRects = diagramTerms
+        .map((term) => DiagramWire.getTerminalBounds(term))
         .filter((rect): rect is HeapNodeRect => rect instanceof HeapNodeRect);
       const minLeft = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.left)) : 0;
       const minTop = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.top)) : 0;
@@ -51,7 +49,6 @@ export class DiagramWire extends DiagramObject {
       const offsetY = HeapNodeBasicClass.getClassName(node) === 'prim' && bounds != null
         ? (bounds.bottom - bounds.top - (maxBottom - minTop)) / 2 - minTop
         : 0;
-      const nodeClassName = HeapNodeBasicClass.getClassName(node);
       const baseX = bounds != null && nodeClassName !== 'sRN' && nodeClassName !== 'hiddenFBNode'
         ? bounds.left
         : 0;
@@ -59,15 +56,9 @@ export class DiagramWire extends DiagramObject {
         ? bounds.top
         : 0;
 
-      const diagramTerms = nodeClassName === 'term' ? [node, ...terms] : terms;
       for (const term of diagramTerms) {
         const isFrontPanelTerminal = HeapNodeBasicClass.getClassName(term) === 'fPTerm';
-        const parameter = isFrontPanelTerminal
-          ? null
-          : HeapNodeHelper.findChildByClassName(term, 'parm');
-        const rect = isFrontPanelTerminal
-          ? term.findChildByTagName('bounds')
-          : parameter?.findChildByTagName('termBounds') ?? null;
+        const rect = DiagramWire.getTerminalBounds(term);
         let point: DiagramPoint;
         if (rect instanceof HeapNodeRect) {
           point = {
@@ -109,6 +100,24 @@ export class DiagramWire extends DiagramObject {
       }
     }
     return terminalPositions;
+  }
+
+  /** Reads terminal geometry from the direct fPTerm, parm, or DCO path. */
+  private static getTerminalBounds(term: HeapNode): HeapNodeRect | null {
+    if (HeapNodeBasicClass.getClassName(term) === 'fPTerm') {
+      const bounds = term.findChildByTagName('bounds');
+      return bounds instanceof HeapNodeRect ? bounds : null;
+    }
+
+    const parameter = HeapNodeHelper.findChildByClassName(term, 'parm');
+    const parameterBounds = parameter?.findChildByTagName('termBounds');
+    if (parameterBounds instanceof HeapNodeRect) {
+      return parameterBounds;
+    }
+
+    const dco = term.findChildByTagName('dco');
+    const dcoBounds = dco?.findChildByTagName('termBounds');
+    return dcoBounds instanceof HeapNodeRect ? dcoBounds : null;
   }
 
   private getRoutes(terminalPositions: ReadonlyMap<number, DiagramPoint>): DiagramPoint[][] {
