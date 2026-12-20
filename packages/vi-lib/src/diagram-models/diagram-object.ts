@@ -1,5 +1,6 @@
 import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
+import { HeapNodeHelper } from "../heap-storage/heap-node-helper";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 
 export interface DiagramBounds {
@@ -16,7 +17,7 @@ export interface DiagramPoint {
 
 export abstract class DiagramObject {
   public constructor(
-    public readonly sourceNode: HeapNode,
+    public readonly sourceNode: HeapNodeBasicClass,
     public readonly children: readonly DiagramObject[] = [],
   ) {}
 
@@ -28,7 +29,8 @@ export abstract class DiagramObject {
   }
 
   public static readBounds(node: HeapNode): DiagramBounds | null {
-    const rect = node.findChild('bounds') ?? node.findNodeUntil(
+    const rect = node.findChildByTagName('bounds') ?? HeapNodeHelper.findNodeUntil(
+      node,
       'bounds',
       (child) => child.tagName === 'diagramList'
         || child.tagName === 'sequenceList'

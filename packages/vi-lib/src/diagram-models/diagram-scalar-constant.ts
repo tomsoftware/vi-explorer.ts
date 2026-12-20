@@ -36,8 +36,8 @@ export class DiagramScalarConstant extends DiagramObject {
   public readonly valueText: string | null;
 
   private constructor(
-    public readonly node: HeapNode,
-    public readonly displayNode: HeapNode,
+    public readonly node: HeapNodeBasicClass,
+    public readonly displayNode: HeapNodeBasicClass,
     kind: DiagramScalarConstantKind,
     origin: { x: number; y: number },
     dfds: DFDS | null,
@@ -54,7 +54,7 @@ export class DiagramScalarConstant extends DiagramObject {
   }
 
   public static fromHeapNode(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     origin: { x: number; y: number },
     dfds: DFDS | null = null,
   ): DiagramScalarConstant | null {
@@ -62,13 +62,13 @@ export class DiagramScalarConstant extends DiagramObject {
       return null;
     }
 
-    const dco = node.findChild("bDConstDCO");
+    const dco = node.findChildByTagName("bDConstDCO");
     const ddo = dco?.children.find((child) => child.tagName === "ddo") ?? null;
     const displayClassName = ddo == null ? null : HeapNodeBasicClass.getClassName(ddo);
     const display = displayClassName === "stdNum" || displayClassName === "stdString"
       ? ddo
-      : ddo?.findChild("stdNum") ?? ddo?.findChild("stdString") ?? null;
-    if (display == null) {
+      : ddo?.findChildByTagName("stdNum") ?? ddo?.findChildByTagName("stdString") ?? null;
+    if (!(display instanceof HeapNodeBasicClass)) {
       return null;
     }
 
@@ -113,8 +113,8 @@ export class DiagramScalarConstant extends DiagramObject {
     kind: DiagramScalarConstantKind,
     dfds: DFDS | null,
   ): string | null {
-    const dco = node.findChild("bDConstDCO");
-    const data = dco?.findChild("DefaultData")
+    const dco = node.findChildByTagName("bDConstDCO");
+    const data = dco?.findChildByTagName("DefaultData")
       ?? dco?.children.find((child) => child instanceof HeapNodeString);
     if (data instanceof HeapNodeString) {
       const bytes = data.value.buffer;

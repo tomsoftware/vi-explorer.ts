@@ -1,18 +1,18 @@
-import { HeapNode } from '../heap-storage/heap-node';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { DiagramObject, DiagramPoint } from './diagram-object';
 import type { BlockDiagramModel } from './block-diagram-model';
 
 /** Common structure data shared by nested block-diagram models. */
-export abstract class BaseSubDiagram {
+export abstract class BaseSubDiagram extends DiagramObject {
   public readonly name: string;
 
   protected constructor(
-    public readonly ownerNode: HeapNode,
-    public readonly frameNodes: HeapNode[],
+    public readonly ownerNode: HeapNodeBasicClass,
+    public readonly frameNodes: HeapNodeBasicClass[],
     public readonly frames: BlockDiagramModel[],
   ) {
-    this.name = HeapNodeBasicClass.getClassName(ownerNode) ?? 'Structure';
+    super(ownerNode);
+    this.name = ownerNode.className ?? 'Structure';
   }
 
   protected getFrameOffsets(): DiagramPoint[] {

@@ -5,8 +5,8 @@ This note describes the TypeScript path from the LabVIEW heap to SVG and the con
 ## Data Flow
 
 1. [`ViBlockDiagram`](../vi-block-diagram.ts) locates the block diagram resource type (`BDHb`/`BDHc`), selects the heap version, and loads the heap tree via [`HeapImporter`](../heap-storage/heap-importer.ts).
-2. [`BlockDiagramModel`](./block-diagram-model.ts) walks the diagram's `zPlaneList` and `nodeList` entries in their heap order. [`DiagramObjectFactory`](./diagram-object-factory.ts) converts them to concrete objects while retaining references to their source [`HeapNode`](../heap-storage/heap-node.ts).
-3. Each [`DiagramObject`](./diagram-object.ts) owns its ordered visual children. Structures are [`DiagramStructureBlock`](./diagram-structure-block.ts) objects which own their [`BaseSubDiagram`](./base-sub-diagram.ts); each frame is built as a separate `BlockDiagramModel`.
+2. [`BlockDiagramModel`](./block-diagram-model.ts) resolves the `diag` root through `SL__rootObject > root`, then iterates the direct `zPlaneList` and `nodeList` entries in heap order. [`DiagramObjectFactory`](./diagram-object-factory.ts) resolves each `HeapNodeBasicClass` entry directly into a concrete object.
+3. Each [`DiagramObject`](./diagram-object.ts) retains its typed `sourceNode` and owns its ordered visual children. Structures are [`DiagramStructureBlock`](./diagram-structure-block.ts) objects which own their [`BaseSubDiagram`](./base-sub-diagram.ts); subdiagram models are also diagram objects, and each frame is built as a separate `BlockDiagramModel`.
 4. [`DiagramContentRenderer`](../diagram-renderer/diagram-content-renderer.ts) traverses the object tree in order, rendering each object and its children. Wires remain diagram-level objects and are rendered behind the other elements.
 5. [`DiagramSvgRenderer`](../diagram-renderer/diagram-svg-renderer.ts) builds and serializes the SVG tree. The Vue component [`block-diagram-view.vue`](../../../../src/components/block-diagram-view.vue) displays it and offers a download option.
 
@@ -17,7 +17,7 @@ This note describes the TypeScript path from the LabVIEW heap to SVG and the con
 - The heap tree remains the source of truth. `DiagramObject.sourceNode` preserves provenance; model objects derive render data without cloning the heap payload or duplicating the full heap tree.
 - Visit every direct entry of the diagram's `zPlaneList` and `nodeList` in their heap order. Each entry becomes one root in `BlockDiagramModel.objects`; concrete objects own recognized visual children in their original order.
 - Entries with no recognized visual representation remain as `DiagramObjectGroup` roots. Empty groups are exposed through `unmodeledElements` and marked in the SVG with `data-unmodeled="true"`.
-- Typed collections such as `blocks`, `labels`, and `subDiagrams` are cached getters that filter the object tree. The tree is authoritative; these collections are projections for algorithms that need a specific type.
+- The object tree is authoritative. Typed getters such as `blocks`, `labels`, and `subDiagrams` are recomputed from it when requested; no flattened object lists or typed projections are cached.
 - SVG paint order follows object-tree order. Do not regroup blocks, constants, terminals, or labels into separate drawing passes: overlaps depend on order.
 - Nested frames are separate diagram scopes. A structure owns its subdiagram, but frame objects belong to their own `BlockDiagramModel`; traversals for the parent must not descend through `diagramList`, `sequenceList`, or a nested `diag`.
 

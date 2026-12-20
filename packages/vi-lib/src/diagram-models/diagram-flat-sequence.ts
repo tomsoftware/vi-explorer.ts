@@ -1,4 +1,4 @@
-import { HeapNode } from '../heap-storage/heap-node';
+import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { DiagramPoint } from './diagram-object';
 import { BaseSubDiagram } from './base-sub-diagram';
 import type { BlockDiagramModel } from './block-diagram-model';
@@ -8,8 +8,8 @@ export class DiagramFlatSequence extends BaseSubDiagram {
   public readonly frameOffsets: DiagramPoint[];
 
   public constructor(
-    ownerNode: HeapNode,
-    frameNodes: HeapNode[],
+    ownerNode: HeapNodeBasicClass,
+    frameNodes: HeapNodeBasicClass[],
     frames: BlockDiagramModel[],
   ) {
     super(ownerNode, frameNodes, frames);

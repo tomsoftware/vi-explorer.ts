@@ -60,7 +60,7 @@ export abstract class HeapNode {
     return null;
   }
 
-  protected matchesName(name: string): boolean {
+  private matchesTagName(name: string): boolean {
     return this.tagName === name;
   }
 
@@ -73,81 +73,18 @@ export abstract class HeapNode {
       .replace(/'/g, '&apos;');
   }
 
-  /** Finds a direct child with this tag name or class name. */
-  public findChild(tagOrClassName: string): HeapNode | null {
+  /** Finds a direct child with this tag name. */
+  public findChildByTagName(tagName: string): HeapNode | null {
     return this.children.find((child) =>
-      child.matchesName(tagOrClassName),
+      child.matchesTagName(tagName),
     ) ?? null;
   }
 
-  /** Finds all direct children with this tag name or class name. */
-  public findChildren(tagOrClassName: string): HeapNode[] {
+  /** Finds all direct children with this tag name. */
+  public findChildrenByTagName(tagName: string): HeapNode[] {
     return this.children.filter((child) =>
-      child.matchesName(tagOrClassName),
+      child.matchesTagName(tagName),
     );
-  }
-
-  /** Finds the first descendant but does not search below matching boundary nodes. */
-  public findNodeUntil(
-    tagOrClassName: string,
-    isBoundary: (node: HeapNode) => boolean,
-  ): HeapNode | null {
-    for (const child of this.children) {
-      if (child.matchesName(tagOrClassName)) {
-        return child;
-      }
-      if (isBoundary(child)) {
-        continue;
-      }
-      const nested = child.findNodeUntil(tagOrClassName, isBoundary);
-      if (nested != null) {
-        return nested;
-      }
-    }
-    return null;
-  }
-
-  /** Finds descendants but does not search below matching boundary nodes. */
-  public findNodesUntil(
-    tagOrClassName: string,
-    isBoundary: (node: HeapNode) => boolean,
-  ): HeapNode[] {
-    const found: HeapNode[] = [];
-    for (const child of this.children) {
-      if (child.matchesName(tagOrClassName)) {
-        found.push(child);
-      }
-      if (!isBoundary(child)) {
-        found.push(...child.findNodesUntil(tagOrClassName, isBoundary));
-      }
-    }
-    return found;
-  }
-
-  /** Finds the first descendant with this tag name or class name. */
-  public findNode(tagOrClassName: string): HeapNode | null {
-    for (const child of this.children) {
-      if (child.matchesName(tagOrClassName)) {
-        return child;
-      }
-      const nested = child.findNode(tagOrClassName);
-      if (nested != null) {
-        return nested;
-      }
-    }
-    return null;
-  }
-
-  /** Finds all descendants with this tag name or class name. */
-  public findNodes(tagOrClassName: string): HeapNode[] {
-    const found: HeapNode[] = [];
-    for (const child of this.children) {
-      if (child.matchesName(tagOrClassName)) {
-        found.push(child);
-      }
-      found.push(...child.findNodes(tagOrClassName));
-    }
-    return found;
   }
 
   /** Finds the first descendant that is an instance of the given heap-node class. */

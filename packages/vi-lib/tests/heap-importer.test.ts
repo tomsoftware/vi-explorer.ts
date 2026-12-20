@@ -9,6 +9,7 @@ import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
 import { HeapNodeBasicList } from '../src/heap-storage/heap-node-basic-list';
 import { HeapNodeBool } from '../src/heap-storage/heap-node-bool';
 import { HeapNodeColor } from '../src/heap-storage/heap-node-color';
+import { HeapNodeHelper } from '../src/heap-storage/heap-node-helper';
 import { HeapNodeRect } from '../src/heap-storage/heap-node-rect';
 import { HeapNodeStdInt } from '../src/heap-storage/heap-node-std-int';
 import { HeapNodeString } from '../src/heap-storage/heap-node-string';
@@ -60,7 +61,7 @@ describe('HeapImporter', () => {
       if (!(node instanceof HeapNodeBasicClass) || node.tagName !== 'image') {
         return false;
       }
-      const imageResId = node.findChild('ImageResID');
+      const imageResId = node.findChildByTagName('ImageResID');
       return imageResId instanceof HeapNodeStdInt && imageResId.value === -11;
     });
 
@@ -69,7 +70,7 @@ describe('HeapImporter', () => {
     }
 
     expect(HeapNodeBasicClass.getClassName(image)).toBe('Image');
-    expect(importer.roots[0].findNode('Image')).toBe(image);
+    expect(HeapNodeHelper.findNodeByClassName(importer.roots[0], 'Image')).toBe(image);
     expect(image.toXml()).toBe(
       '<image class="Image">\n  <ImageResID>-11</ImageResID>\n</image>',
     );
@@ -137,7 +138,7 @@ describe('HeapImporter', () => {
       throw new Error('Could not find parm node with UID 365 in version C fixture');
     }
 
-    const bounds = parameter.findChild('termBounds');
+    const bounds = parameter.findChildByTagName('termBounds');
     if (!(bounds instanceof HeapNodeRect)) {
       throw new Error('Could not find termBounds rectangle under parm node with UID 365');
     }

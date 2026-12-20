@@ -1,5 +1,6 @@
 import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
+import { HeapNodeHelper } from "../heap-storage/heap-node-helper";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DiagramBounds, DiagramObject } from "./diagram-object";
@@ -20,14 +21,14 @@ export class DiagramBlock extends DiagramObject {
   }
 
   public constructor(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     children: readonly DiagramObject[] = [],
     bounds?: DiagramBounds,
   ) {
     super(node, children);
     this.bounds = bounds ?? this.requireBounds(node);
     this.label = this.readLabel();
-    const primResId = node.findChild('primResID');
+    const primResId = node.findChildByTagName('primResID');
     this.primResId = primResId instanceof HeapNodeStdInt
       ? primResId.value
       : null;
@@ -50,7 +51,7 @@ export class DiagramBlock extends DiagramObject {
 
   private readLabel(): string {
     for (const tagName of ['nodeName', 'name', 'methName', 'text']) {
-      const value = this.sourceNode.findNodeUntil(tagName, (child) =>
+      const value = HeapNodeHelper.findNodeUntil(this.sourceNode, tagName, (child) =>
         child.tagName === 'diagramList'
         || child.tagName === 'sequenceList'
         || HeapNodeBasicClass.getClassName(child) === 'diag',

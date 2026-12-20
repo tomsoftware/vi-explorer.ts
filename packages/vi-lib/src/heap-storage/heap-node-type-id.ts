@@ -12,8 +12,7 @@ export class HeapNodeTypeId extends HeapNodeStdInt {
     return `TypeID(${this.value})`;
   }
 
-   public override parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void {
-
+  public override parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void {
     if (!content.hasReader) {
       HeapNodeTypeId.loggingTypeId.error('Unable to parse TypeId-Content - Content is empty!');
       return;
@@ -32,7 +31,5 @@ export class HeapNodeTypeId extends HeapNodeStdInt {
       super.parseContent(content, data, context);
     }
 
-   
-
-   }
+  }
 }

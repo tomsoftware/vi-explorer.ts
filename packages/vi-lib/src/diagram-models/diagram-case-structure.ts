@@ -1,12 +1,12 @@
-import { HeapNode } from '../heap-storage/heap-node';
+import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { BaseSubDiagram } from './base-sub-diagram';
 import type { BlockDiagramModel } from './block-diagram-model';
 
 /** A case-style structure exposes one selectable frame at a time. */
 export class DiagramCaseStructure extends BaseSubDiagram {
   public constructor(
-    ownerNode: HeapNode,
-    frameNodes: HeapNode[],
+    ownerNode: HeapNodeBasicClass,
+    frameNodes: HeapNodeBasicClass[],
     frames: BlockDiagramModel[],
   ) {
     super(ownerNode, frameNodes, frames);

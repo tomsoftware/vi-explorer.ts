@@ -2,6 +2,7 @@ import { Logger } from "@tomsoftware/logger";
 import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeCompressedWireTable } from "../heap-storage/heap-node-compressed-wire-table";
+import { HeapNodeHelper } from "../heap-storage/heap-node-helper";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { DiagramObject, DiagramPoint } from "./diagram-object";
 import { DiagramScalarConstant } from "./diagram-scalar-constant";
@@ -10,9 +11,9 @@ export class DiagramWire extends DiagramObject {
   private static readonly logging = new Logger("DiagramWire");
 
   public readonly routes: readonly (readonly DiagramPoint[])[];
-  public readonly node: HeapNode;
+  public readonly node: HeapNodeBasicClass;
 
-  public constructor(node: HeapNode,
+  public constructor(node: HeapNodeBasicClass,
     terminalPositions: ReadonlyMap<number, DiagramPoint>,
   ) {
     super(node);
@@ -20,13 +21,13 @@ export class DiagramWire extends DiagramObject {
     this.routes = this.getRoutes(terminalPositions);
   }
 
-  public static getTerminalPositions(elements: HeapNode[]): Map<number, DiagramPoint> {
+  public static getTerminalPositions(elements: Iterable<HeapNode>): Map<number, DiagramPoint> {
     const terminalPositions = new Map<number, DiagramPoint>();
     for (const node of elements) {
       const bounds = this.readBounds(node);
       const terms = [
-        ...node.findNodesUntil('term', DiagramWire.isDiagramBoundary),
-        ...node.findNodesUntil('fPTerm', DiagramWire.isDiagramBoundary),
+        ...HeapNodeHelper.findNodesUntil(node, 'term', DiagramWire.isDiagramBoundary),
+        ...HeapNodeHelper.findNodesUntil(node, 'fPTerm', DiagramWire.isDiagramBoundary),
       ];
       const termRects = terms
         .map((term) => DiagramWire.findScopedNode(
@@ -85,7 +86,9 @@ export class DiagramWire extends DiagramObject {
               y: baseY + (clusterBounds.top + clusterBounds.bottom) / 2,
             };
           } else {
-            const scalar = DiagramScalarConstant.fromHeapNode(term, { x: 0, y: 0 });
+            const scalar = term instanceof HeapNodeBasicClass
+              ? DiagramScalarConstant.fromHeapNode(term, { x: 0, y: 0 })
+              : null;
             if (scalar == null) {
               continue;
             }
@@ -104,7 +107,7 @@ export class DiagramWire extends DiagramObject {
   }
 
   private getRoutes(terminalPositions: ReadonlyMap<number, DiagramPoint>): DiagramPoint[][] {
-    const termList = this.node.findChild('termList');
+    const termList = this.node.findChildByTagName('termList');
     const uids = (termList?.children ?? [])
       .map((term) => term.getUid())
       .filter((uid): uid is number => uid != null);
@@ -131,7 +134,7 @@ export class DiagramWire extends DiagramObject {
     }
     const sinks = sinkUids.map((uid) => terminalPositions.get(uid));
     const resolvedSinks = sinks.filter((sink): sink is DiagramPoint => sink != null);
-    const table = this.node.findChild('compressedWireTable');
+    const table = this.node.findChildByTagName('compressedWireTable');
     const decoded = table instanceof HeapNodeCompressedWireTable
       ? table.decode(source, resolvedSinks)
       : null;
@@ -177,7 +180,7 @@ export class DiagramWire extends DiagramObject {
   }
 
   private static findScopedNode(node: HeapNode, tagOrClassName: string): HeapNode | null {
-    return node.findChild(tagOrClassName)
-      ?? node.findNodeUntil(tagOrClassName, DiagramWire.isDiagramBoundary);
+    return node.findChildByTagName(tagOrClassName)
+      ?? HeapNodeHelper.findNodeUntil(node, tagOrClassName, DiagramWire.isDiagramBoundary);
   }
 }

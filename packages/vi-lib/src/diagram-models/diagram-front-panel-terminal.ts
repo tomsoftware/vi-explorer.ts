@@ -10,20 +10,20 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
   public readonly frontPanelDcoUid: number | null;
 
   public constructor(
-    public readonly node: HeapNode,
+    public readonly node: HeapNodeBasicClass,
     public readonly isIndicator: boolean,
   ) {
     super(node);
     this.bounds = this.requireBounds(node);
-    this.frontPanelDcoUid = node.findChild('dco')?.getUid() ?? null;
+    this.frontPanelDcoUid = node.findChildByTagName('dco')?.getUid() ?? null;
 
-    const labelNode = node.findChild('label');
+    const labelNode = node.findChildByTagName('label');
     this.label = DiagramFrontPanelTerminal.readLabel(labelNode);
     this.labelBounds = DiagramFrontPanelTerminal.readLabelBounds(labelNode, this.bounds);
   }
 
   public static fromHeapNode(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     indicatorUids: ReadonlySet<number>,
   ): DiagramFrontPanelTerminal | null {
     const bounds = this.readBounds(node);
@@ -40,7 +40,7 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
   }
 
   private static readLabel(node: HeapNode | null): string {
-    const textRecord = node?.findChild('textRec');
+    const textRecord = node?.findChildByTagName('textRec');
     const value = textRecord?.findNodeType(HeapNodeString);
     return value?.value.asAscii.trim() ?? '';
   }

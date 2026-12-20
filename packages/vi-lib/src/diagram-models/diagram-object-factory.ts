@@ -20,16 +20,16 @@ export interface DiagramObjectBuildContext {
   readonly indicatorUids: ReadonlySet<number>;
   readonly modeledTerminalNodes: Set<HeapNode>;
   readonly createFrameModel: (
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     name: string,
-    ownerNode: HeapNode,
+    ownerNode: HeapNodeBasicClass,
     externalTerminalPositions: ReadonlyMap<number, DiagramPoint>,
   ) => BlockDiagramModel;
 }
 
 export class DiagramObjectFactory {
   public static create(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
   ): DiagramObject {
     const origin = this.getOrigin(node);
@@ -51,7 +51,7 @@ export class DiagramObjectFactory {
   }
 
   private static createKnownObject(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
     origin: DiagramPoint,
   ): DiagramObject | null {
@@ -77,7 +77,7 @@ export class DiagramObjectFactory {
   }
 
   private static createVisualChildren(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
     origin: DiagramPoint,
   ): DiagramObject[] {
@@ -87,7 +87,9 @@ export class DiagramObjectFactory {
         if (this.isDiagramBoundary(child)) {
           continue;
         }
-        const object = this.createKnownObject(child, context, origin);
+        const object = child instanceof HeapNodeBasicClass
+          ? this.createKnownObject(child, context, origin)
+          : null;
         if (object != null) {
           children.push(object);
         } else if (HeapNodeBasicClass.getClassName(child) !== 'fPTerm') {
@@ -100,23 +102,26 @@ export class DiagramObjectFactory {
   }
 
   private static createSubDiagram(
-    ownerNode: HeapNode,
+    ownerNode: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
   ): BaseSubDiagram | null {
-    const diagramList = ownerNode.findChild('diagramList');
-    const sequenceList = ownerNode.findChild('sequenceList');
+    const diagramList = ownerNode.findChildByTagName('diagramList');
+    const sequenceList = ownerNode.findChildByTagName('sequenceList');
     if (diagramList == null && sequenceList == null) {
       return null;
     }
 
     const candidateFrameNodes = sequenceList == null
-      ? diagramList?.findChildren('diag') ?? []
+      ? diagramList?.findChildrenByTagName('diag') ?? []
       : sequenceList.children;
     const frameEntries = candidateFrameNodes.flatMap((frameNode, index) => {
+      if (!(frameNode instanceof HeapNodeBasicClass)) {
+        return [];
+      }
       const frameDiagram = sequenceList == null
         ? frameNode
-        : frameNode.findChild('diagramList')?.findChild('diag') ?? null;
-      return frameDiagram == null
+        : frameNode.findChildByTagName('diagramList')?.findChildByTagName('diag') ?? null;
+      return !(frameDiagram instanceof HeapNodeBasicClass)
         ? []
         : [{ frameNode, frameDiagram, index }];
     });

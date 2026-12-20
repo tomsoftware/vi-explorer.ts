@@ -16,8 +16,8 @@ export class DiagramClusterConstant extends DiagramObject {
   public readonly collapsed: boolean;
 
   private constructor(
-    public readonly node: HeapNode,
-    public readonly displayNode: HeapNode,
+    public readonly node: HeapNodeBasicClass,
+    public readonly displayNode: HeapNodeBasicClass,
     origin: { x: number; y: number },
   ) {
     super(node);
@@ -31,19 +31,19 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   public static fromHeapNode(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     origin: { x: number; y: number },
   ): DiagramClusterConstant | null {
     if (HeapNodeBasicClass.getClassName(node) !== 'term') {
       return null;
     }
 
-    const dco = node.findChild('bDConstDCO');
+    const dco = node.findChildByTagName('bDConstDCO');
     const ddo = dco?.children.find((child) => child.tagName === 'ddo') ?? null;
-    const displayNode = ddo != null && HeapNodeBasicClass.getClassName(ddo) === 'stdClust'
+    const displayNode = ddo instanceof HeapNodeBasicClass && ddo.matchesClassName('stdClust')
       ? ddo
-      : ddo?.findChild('stdClust') ?? null;
-    if (displayNode == null || this.readOwnBounds(displayNode) == null) {
+      : ddo?.findChildByTagName('stdClust') ?? null;
+    if (!(displayNode instanceof HeapNodeBasicClass) || this.readOwnBounds(displayNode) == null) {
       return null;
     }
 
@@ -113,8 +113,8 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   private static readFieldLabel(field: HeapNode): string {
-    for (const label of field.findChildren('label')) {
-      const value = label.findChild('textRec')?.findNodeType(HeapNodeString) ?? null;
+    for (const label of field.findChildrenByTagName('label')) {
+      const value = label.findChildByTagName('textRec')?.findNodeType(HeapNodeString) ?? null;
       if (value != null) {
         const text = value.value.asAscii.trim();
         if (text.length > 0) {

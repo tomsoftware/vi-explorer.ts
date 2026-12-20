@@ -13,6 +13,7 @@ import { DiagramStructureBlock } from '../src/diagram-models/diagram-structure-b
 import { DiagramSvgRenderer } from '../src/diagram-renderer/diagram-svg-renderer';
 import { ViBlockDiagram } from '../src/vi-block-diagram';
 import { ViFile } from '../src/vi-file';
+import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
 
 const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
 
@@ -88,7 +89,9 @@ describe('diagram render order', () => {
     expect(new Set(renderableObjects.map((object) => getObjectKind(object))).size).toBeGreaterThan(1);
     expect(model.wires.length).toBeGreaterThan(0);
     expect(model.subDiagrams.length).toBeGreaterThan(0);
+    expect(model.subDiagrams.every((subDiagram) => subDiagram instanceof DiagramObject)).toBe(true);
     expect(model.objects.map(({ sourceNode }) => sourceNode)).toEqual(sourceElements);
+    expect(model.objects.every(({ sourceNode }) => sourceNode instanceof HeapNodeBasicClass)).toBe(true);
     expect(model.blocks).toEqual(inScopeObjects.filter((object) => object instanceof DiagramBlock));
     expect(model.labels).toEqual(inScopeObjects.filter((object) => object instanceof DiagramLabel));
     expect(model.subDiagrams).toEqual(
