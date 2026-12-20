@@ -1,9 +1,9 @@
-import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
+import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeHelper } from "../heap-storage/heap-node-helper";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
-import { DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
 
 const NON_BLOCK_CLASSES = new Set([
     'dCO', 'fPDCO', 'bDConstDCO', 'bDDCO', 'term', 'fPTerm', 'signal', 'wire',
@@ -26,7 +26,11 @@ export class DiagramBlock extends DiagramObject {
     bounds?: DiagramBounds,
   ) {
     super(node, children);
-    this.bounds = bounds ?? this.requireBounds(node);
+    const boundsNode = node.findChildByTagName('bounds');
+    const directBounds = boundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(boundsNode)
+      : null;
+    this.bounds = bounds ?? directBounds ?? DiagramBlock.missingBounds(node);
     this.label = this.readLabel();
     const primResId = node.findChildByTagName('primResID');
     this.primResId = primResId instanceof HeapNodeStdInt
@@ -34,9 +38,12 @@ export class DiagramBlock extends DiagramObject {
       : null;
   }
 
-  public static getRenderableBounds(node: HeapNode): DiagramBounds | null {
+  public static getRenderableBounds(node: HeapNodeBasicClass): DiagramBounds | null {
     const className = HeapNodeBasicClass.getClassName(node);
-    const bounds = this.readBounds(node);
+    const boundsNode = node.findChildByTagName('bounds');
+    const bounds = boundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(boundsNode)
+      : null;
     if (
       className == null
       || NON_BLOCK_CLASSES.has(className)
@@ -47,6 +54,10 @@ export class DiagramBlock extends DiagramObject {
       return null;
     }
     return bounds;
+  }
+
+  private static missingBounds(node: HeapNodeBasicClass): never {
+    throw new Error(`Diagram element ${node.className ?? node.tagName} has no direct bounds`);
   }
 
   private readLabel(): string {

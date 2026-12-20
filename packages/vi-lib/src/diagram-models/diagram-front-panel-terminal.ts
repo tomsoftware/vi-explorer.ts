@@ -1,7 +1,8 @@
 import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
+import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
-import { DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
 
 export class DiagramFrontPanelTerminal extends DiagramObject {
   public readonly bounds: DiagramBounds;
@@ -14,7 +15,11 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
     public readonly isIndicator: boolean,
   ) {
     super(node);
-    this.bounds = this.requireBounds(node);
+    const boundsNode = node.findChildByTagName('bounds');
+    if (!(boundsNode instanceof HeapNodeRect)) {
+      throw new Error(`Front-panel terminal ${node.className ?? node.tagName} has no direct bounds`);
+    }
+    this.bounds = diagramBoundsFromRect(boundsNode);
     this.frontPanelDcoUid = node.findChildByTagName('dco')?.getUid() ?? null;
 
     const labelNode = node.findChildByTagName('label');
@@ -26,7 +31,10 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
     node: HeapNodeBasicClass,
     indicatorUids: ReadonlySet<number>,
   ): DiagramFrontPanelTerminal | null {
-    const bounds = this.readBounds(node);
+    const boundsNode = node.findChildByTagName('bounds');
+    const bounds = boundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(boundsNode)
+      : null;
     if (
       HeapNodeBasicClass.getClassName(node) !== 'fPTerm'
       || bounds == null
@@ -49,7 +57,10 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
     label: HeapNode | null,
     terminalBounds: DiagramBounds,
   ): DiagramBounds | null {
-    const relativeBounds = label == null ? null : this.readBounds(label);
+    const boundsNode = label?.findChildByTagName('bounds');
+    const relativeBounds = boundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(boundsNode)
+      : null;
     if (relativeBounds == null) {
       return null;
     }

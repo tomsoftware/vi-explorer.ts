@@ -5,7 +5,7 @@ import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DFDS } from "../container/dfds";
 import { VCTPType } from "../vctp-parsing/vctp-types";
-import { DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
 
 export type DiagramScalarConstantKind = "number" | "string";
 
@@ -80,19 +80,23 @@ export class DiagramScalarConstant extends DiagramObject {
   }
 
   private static readDisplayBounds(node: HeapNode): DiagramBounds | null {
-    const boundsNode = node.children.find((child) => child.tagName === "bounds");
-    const bounds = boundsNode instanceof HeapNodeRect
-      ? this.asBounds(boundsNode)
-      : this.readBounds(node);
-    if (bounds == null) {
+    const boundsNode = node.findChildByTagName("bounds");
+    if (!(boundsNode instanceof HeapNodeRect)) {
       return null;
     }
+    const bounds = diagramBoundsFromRect(boundsNode);
 
-    const partsList = node.children.find((child) => child.tagName === "partsList");
-    const parts = (partsList?.children ?? [])
-      .filter((part) => HeapNodeBasicClass.getClassName(part) !== "label")
-      .map((part) => this.readBounds(part))
-      .filter((partBounds): partBounds is DiagramBounds => partBounds != null);
+    const partsList = node.findChildByTagName("partsList");
+    const parts: DiagramBounds[] = [];
+    for (const part of partsList?.children ?? []) {
+      if (HeapNodeBasicClass.getClassName(part) === "label") {
+        continue;
+      }
+      const partBounds = part.findChildByTagName("bounds");
+      if (partBounds instanceof HeapNodeRect) {
+        parts.push(diagramBoundsFromRect(partBounds));
+      }
+    }
     if (parts.length === 0) {
       return bounds;
     }
@@ -190,15 +194,6 @@ export class DiagramScalarConstant extends DiagramObject {
       }
     }
     return new TextDecoder("utf-8").decode(bytes);
-  }
-
-  private static asBounds(rect: HeapNodeRect): DiagramBounds {
-    return {
-      left: rect.left,
-      top: rect.top,
-      right: rect.right,
-      bottom: rect.bottom,
-    };
   }
 
   private static translate(

@@ -4,7 +4,7 @@ import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeCompressedWireTable } from "../heap-storage/heap-node-compressed-wire-table";
 import { HeapNodeHelper } from "../heap-storage/heap-node-helper";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
-import { DiagramObject, DiagramPoint } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramObject, DiagramPoint } from "./diagram-object";
 import { DiagramScalarConstant } from "./diagram-scalar-constant";
 
 export class DiagramWire extends DiagramObject {
@@ -24,16 +24,22 @@ export class DiagramWire extends DiagramObject {
   public static getTerminalPositions(elements: Iterable<HeapNode>): Map<number, DiagramPoint> {
     const terminalPositions = new Map<number, DiagramPoint>();
     for (const node of elements) {
-      const bounds = this.readBounds(node);
+      const boundsNode = node.findChildByTagName('bounds');
+      const bounds = boundsNode instanceof HeapNodeRect
+        ? diagramBoundsFromRect(boundsNode)
+        : null;
       const terms = [
         ...HeapNodeHelper.findNodesUntil(node, 'term', DiagramWire.isDiagramBoundary),
         ...HeapNodeHelper.findNodesUntil(node, 'fPTerm', DiagramWire.isDiagramBoundary),
       ];
       const termRects = terms
-        .map((term) => DiagramWire.findScopedNode(
-          term,
-          HeapNodeBasicClass.getClassName(term) === 'fPTerm' ? 'bounds' : 'termBounds',
-        ))
+        .map((term) => {
+          if (HeapNodeBasicClass.getClassName(term) === 'fPTerm') {
+            return term.findChildByTagName('bounds');
+          }
+          const parameter = HeapNodeHelper.findChildByClassName(term, 'parm');
+          return parameter?.findChildByTagName('termBounds') ?? null;
+        })
         .filter((rect): rect is HeapNodeRect => rect instanceof HeapNodeRect);
       const minLeft = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.left)) : 0;
       const minTop = termRects.length > 0 ? Math.min(...termRects.map((rect) => rect.top)) : 0;
@@ -56,10 +62,12 @@ export class DiagramWire extends DiagramObject {
       const diagramTerms = nodeClassName === 'term' ? [node, ...terms] : terms;
       for (const term of diagramTerms) {
         const isFrontPanelTerminal = HeapNodeBasicClass.getClassName(term) === 'fPTerm';
-        const rect = DiagramWire.findScopedNode(
-          term,
-          isFrontPanelTerminal ? 'bounds' : 'termBounds',
-        );
+        const parameter = isFrontPanelTerminal
+          ? null
+          : HeapNodeHelper.findChildByClassName(term, 'parm');
+        const rect = isFrontPanelTerminal
+          ? term.findChildByTagName('bounds')
+          : parameter?.findChildByTagName('termBounds') ?? null;
         let point: DiagramPoint;
         if (rect instanceof HeapNodeRect) {
           point = {
@@ -67,23 +75,18 @@ export class DiagramWire extends DiagramObject {
             y: (isFrontPanelTerminal ? 0 : baseY) + offsetY + (rect.top + rect.bottom) / 2,
           };
         } else {
-          const dco = DiagramWire.findScopedNode(term, 'bDConstDCO');
-          const ddo = dco == null ? null : DiagramWire.findScopedNode(dco, 'ddo');
+          const dco = term.findChildByTagName('bDConstDCO');
+          const ddo = dco?.findChildByTagName('ddo') ?? null;
           const cluster = ddo != null && HeapNodeBasicClass.getClassName(ddo) === 'stdClust'
             ? ddo
             : ddo == null
               ? null
-              : DiagramWire.findScopedNode(ddo, 'stdClust');
-          const clusterBoundsNode = cluster == null
-            ? null
-            : DiagramWire.findScopedNode(cluster, 'bounds');
-          const clusterBounds = clusterBoundsNode instanceof HeapNodeRect
-            ? clusterBoundsNode
-            : cluster?.findNodeType(HeapNodeRect);
-          if (clusterBounds != null) {
+              : HeapNodeHelper.findChildByClassName(ddo, 'stdClust');
+          const clusterBoundsNode = cluster?.findChildByTagName('bounds') ?? null;
+          if (clusterBoundsNode instanceof HeapNodeRect) {
             point = {
-              x: baseX + (clusterBounds.left + clusterBounds.right) / 2,
-              y: baseY + (clusterBounds.top + clusterBounds.bottom) / 2,
+              x: baseX + (clusterBoundsNode.left + clusterBoundsNode.right) / 2,
+              y: baseY + (clusterBoundsNode.top + clusterBoundsNode.bottom) / 2,
             };
           } else {
             const scalar = term instanceof HeapNodeBasicClass
@@ -179,8 +182,4 @@ export class DiagramWire extends DiagramObject {
       || HeapNodeBasicClass.getClassName(node) === 'diag';
   }
 
-  private static findScopedNode(node: HeapNode, tagOrClassName: string): HeapNode | null {
-    return node.findChildByTagName(tagOrClassName)
-      ?? HeapNodeHelper.findNodeUntil(node, tagOrClassName, DiagramWire.isDiagramBoundary);
-  }
 }

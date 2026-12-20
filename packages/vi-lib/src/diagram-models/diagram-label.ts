@@ -1,6 +1,7 @@
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
+import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
-import { DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
 
 export class DiagramLabel extends DiagramObject {
   public readonly bounds: DiagramBounds;
@@ -8,12 +9,17 @@ export class DiagramLabel extends DiagramObject {
 
   public constructor(public readonly node: HeapNodeBasicClass) {
     super(node);
-    this.bounds = this.requireBounds(node);
+    const boundsNode = node.findChildByTagName('bounds');
+    if (!(boundsNode instanceof HeapNodeRect)) {
+      throw new Error(`Diagram label ${node.className ?? node.tagName} has no direct bounds`);
+    }
+    this.bounds = diagramBoundsFromRect(boundsNode);
     this.text = this.readText();
   }
 
   public static fromHeapNode(node: HeapNodeBasicClass): DiagramLabel | null {
-    if (HeapNodeBasicClass.getClassName(node) !== 'label' || this.readBounds(node) == null) {
+    const boundsNode = node.findChildByTagName('bounds');
+    if (node.className !== 'label' || !(boundsNode instanceof HeapNodeRect)) {
       return null;
     }
     const label = new DiagramLabel(node);

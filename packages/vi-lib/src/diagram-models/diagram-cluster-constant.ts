@@ -3,7 +3,7 @@ import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
-import { DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
 
 export interface DiagramClusterField {
   readonly bounds: DiagramBounds;
@@ -131,16 +131,11 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   private static readOwnBounds(node: HeapNode): DiagramBounds | null {
-    const rect = node.children.find((child) => child.tagName === 'bounds');
+    const rect = node.findChildByTagName('bounds');
     if (rect instanceof HeapNodeRect) {
-      return {
-        left: rect.left,
-        top: rect.top,
-        right: rect.right,
-        bottom: rect.bottom,
-      };
+      return diagramBoundsFromRect(rect);
     }
-    return this.readBounds(node);
+    return null;
   }
 
   private static translate(

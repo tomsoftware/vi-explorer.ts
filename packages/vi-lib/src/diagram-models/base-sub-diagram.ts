@@ -1,5 +1,6 @@
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
-import { DiagramObject, DiagramPoint } from './diagram-object';
+import { HeapNodeRect } from '../heap-storage/heap-node-rect';
+import { diagramBoundsFromRect, DiagramObject, DiagramPoint } from './diagram-object';
 import type { BlockDiagramModel } from './block-diagram-model';
 
 /** Common structure data shared by nested block-diagram models. */
@@ -16,11 +17,15 @@ export abstract class BaseSubDiagram extends DiagramObject {
   }
 
   protected getFrameOffsets(): DiagramPoint[] {
-    const firstBounds = this.frameNodes[0] == null
-      ? null
-      : DiagramObject.readBounds(this.frameNodes[0]);
+    const firstBoundsNode = this.frameNodes[0]?.findChildByTagName('bounds');
+    const firstBounds = firstBoundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(firstBoundsNode)
+      : null;
     return this.frameNodes.map((frameNode) => {
-      const bounds = DiagramObject.readBounds(frameNode);
+      const boundsNode = frameNode.findChildByTagName('bounds');
+      const bounds = boundsNode instanceof HeapNodeRect
+        ? diagramBoundsFromRect(boundsNode)
+        : null;
       if (firstBounds == null || bounds == null) {
         return { x: 0, y: 0 };
       }

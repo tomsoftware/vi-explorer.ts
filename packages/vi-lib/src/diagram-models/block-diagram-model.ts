@@ -13,6 +13,8 @@ import { DiagramFlatSequence } from './diagram-flat-sequence';
 import { DiagramStructureBlock } from './diagram-structure-block';
 import { DiagramObjectFactory, type DiagramObjectBuildContext } from './diagram-object-factory';
 import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
+import { HeapNodeRect } from '../heap-storage/heap-node-rect';
+import { diagramBoundsFromRect } from './diagram-object';
 
 /** Projects the parsed heap tree into render-ready block-diagram elements. */
 export class BlockDiagramModel {
@@ -163,7 +165,10 @@ export class BlockDiagramModel {
         continue;
       }
 
-      const bounds = DiagramObject.readBounds(subDiagram.ownerNode);
+      const boundsNode = subDiagram.ownerNode.findChildByTagName('bounds');
+      const bounds = boundsNode instanceof HeapNodeRect
+        ? diagramBoundsFromRect(boundsNode)
+        : null;
       if (bounds == null) {
         continue;
       }

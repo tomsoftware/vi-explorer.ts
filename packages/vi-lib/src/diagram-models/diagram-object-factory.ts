@@ -1,5 +1,6 @@
 import { HeapNode } from '../heap-storage/heap-node';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
+import { HeapNodeRect } from '../heap-storage/heap-node-rect';
 import { BaseSubDiagram } from './base-sub-diagram';
 import { DiagramBlock } from './diagram-block';
 import { DiagramCaseStructure } from './diagram-case-structure';
@@ -8,7 +9,7 @@ import { DiagramFlatSequence } from './diagram-flat-sequence';
 import { DiagramForLoop } from './diagram-for-loop';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
 import { DiagramLabel } from './diagram-label';
-import { DiagramObject, DiagramObjectGroup, DiagramPoint } from './diagram-object';
+import { diagramBoundsFromRect, DiagramObject, DiagramObjectGroup, DiagramPoint } from './diagram-object';
 import { DiagramScalarConstant } from './diagram-scalar-constant';
 import { DiagramStructureBlock } from './diagram-structure-block';
 import { DiagramWire } from './diagram-wire';
@@ -152,7 +153,10 @@ export class DiagramObjectFactory {
     ownerNode: HeapNode,
     sequenceFrame: HeapNode | null,
   ): Map<number, DiagramPoint> {
-    const bounds = DiagramObject.readBounds(ownerNode);
+    const boundsNode = ownerNode.findChildByTagName('bounds');
+    const bounds = boundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(boundsNode)
+      : null;
     const positions = new Map<number, DiagramPoint>();
     if (bounds != null) {
       for (const [uid, point] of DiagramWire.getTerminalPositions([ownerNode])) {
@@ -170,7 +174,10 @@ export class DiagramObjectFactory {
   }
 
   public static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, DiagramPoint> {
-    const bounds = DiagramObject.readBounds(frameNode);
+    const boundsNode = frameNode.findChildByTagName('bounds');
+    const bounds = boundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(boundsNode)
+      : null;
     const origin = bounds ?? { left: 0, top: 0 };
     return new Map([...DiagramWire.getTerminalPositions([frameNode])].map(([uid, point]) => [
       uid,
@@ -187,7 +194,10 @@ export class DiagramObjectFactory {
     ) {
       return { x: 0, y: 0 };
     }
-    const bounds = DiagramObject.readBounds(node);
+    const boundsNode = node.findChildByTagName('bounds');
+    const bounds = boundsNode instanceof HeapNodeRect
+      ? diagramBoundsFromRect(boundsNode)
+      : null;
     return { x: bounds?.left ?? 0, y: bounds?.top ?? 0 };
   }
 
