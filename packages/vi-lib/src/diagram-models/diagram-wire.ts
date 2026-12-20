@@ -75,8 +75,10 @@ export class DiagramWire extends DiagramObject {
             y: (isFrontPanelTerminal ? 0 : baseY) + offsetY + (rect.top + rect.bottom) / 2,
           };
         } else {
-          const dco = term.findChildByTagName('bDConstDCO');
-          const ddo = dco?.findChildByTagName('ddo') ?? null;
+          const dco = term.findChildByTagName('dco');
+          const ddo = dco instanceof HeapNodeBasicClass && dco.matchesClassName('bDConstDCO')
+            ? dco.findChildByTagName('ddo')
+            : null;
           const cluster = ddo != null && HeapNodeBasicClass.getClassName(ddo) === 'stdClust'
             ? ddo
             : ddo == null

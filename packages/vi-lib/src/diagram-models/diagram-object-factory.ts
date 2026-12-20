@@ -31,18 +31,19 @@ type DiagramObjectCreator = (
 export class DiagramObjectFactory {
   private static readonly knownTypes = new Map<string, DiagramObjectCreator>([
     ['label', (node) => DiagramLabel.fromHeapNode(node)],
-    ['fPTerm', (node, context) =>
-      DiagramFrontPanelTerminal.fromHeapNode(node, context.indicatorUids)],
+    ['fPTerm', (node, context) => DiagramFrontPanelTerminal.fromHeapNode(node, context.indicatorUids)],
     ['term', (node, context, origin) =>
       DiagramClusterConstant.fromHeapNode(node, origin)
         ?? DiagramScalarConstant.fromHeapNode(node, origin, context.dfds)],
     ['prim', (node) => DiagramBlock.fromHeapNode(node)],
+    ['mux', (node) => DiagramBlock.fromHeapNode(node)],
     ['select', (node, context) => DiagramCaseStructure.fromHeapNode(node, context)],
     ['forLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
     ['whileLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
     ['flatSequence', (node, context) => DiagramFlatSequence.fromHeapNode(node, context)],
   ]);
 
+  /** Builds the matching model for a heap node, or a bounded fallback block. */
   public static create(
     node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,

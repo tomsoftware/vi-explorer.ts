@@ -62,8 +62,8 @@ export class DiagramScalarConstant extends DiagramObject {
       return null;
     }
 
-    const dco = node.findChildByTagName("bDConstDCO");
-    const ddo = dco?.children.find((child) => child.tagName === "ddo") ?? null;
+    const dco = this.getDisplayController(node);
+    const ddo = dco?.findChildByTagName("ddo") ?? null;
     const displayClassName = ddo == null ? null : HeapNodeBasicClass.getClassName(ddo);
     const display = displayClassName === "stdNum" || displayClassName === "stdString"
       ? ddo
@@ -77,6 +77,14 @@ export class DiagramScalarConstant extends DiagramObject {
       return null;
     }
     return new DiagramScalarConstant(node, display, kind, origin, dfds);
+  }
+
+  /** Finds the direct DCO when it represents a scalar constant. */
+  private static getDisplayController(node: HeapNodeBasicClass): HeapNodeBasicClass | null {
+    const dco = node.findChildByTagName("dco");
+    return dco instanceof HeapNodeBasicClass && dco.matchesClassName("bDConstDCO")
+      ? dco
+      : null;
   }
 
   private static readDisplayBounds(node: HeapNode): DiagramBounds | null {
@@ -113,11 +121,11 @@ export class DiagramScalarConstant extends DiagramObject {
   }
 
   private static readValueText(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     kind: DiagramScalarConstantKind,
     dfds: DFDS | null,
   ): string | null {
-    const dco = node.findChildByTagName("bDConstDCO");
+    const dco = this.getDisplayController(node);
     const data = dco?.findChildByTagName("DefaultData")
       ?? dco?.children.find((child) => child instanceof HeapNodeString);
     if (data instanceof HeapNodeString) {

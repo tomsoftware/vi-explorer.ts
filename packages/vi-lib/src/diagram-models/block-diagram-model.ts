@@ -22,7 +22,7 @@ export class BlockDiagramModel {
   public readonly wires: readonly DiagramWire[];
   public readonly extent: DiagramBounds;
 
-  /** Builds diagram objects from z-plane entries and resolves linked terminals. */
+  /** Builds diagram objects from z-plane entries and resolves linked nodes. */
   public constructor(
     public readonly node: HeapNodeBasicClass,
     dfds: DFDS | null = null,
@@ -41,10 +41,10 @@ export class BlockDiagramModel {
       throw new Error('Diagram list <zPlaneList> is not a HeapNodeBasicList');
     }
     const nodeList = node.findChildByTagName('nodeList');
-    const linkedTerminals = BlockDiagramModel.getFrontPanelTerminalsByUid(nodeList);
+    const linkedNodes = BlockDiagramModel.getTermListNodesByUid(nodeList);
     const objects: DiagramObject[] = [];
     for (const entry of zPlaneList?.children ?? []) {
-      const element = BlockDiagramModel.resolveZPlaneEntry(entry, linkedTerminals);
+      const element = BlockDiagramModel.resolveZPlaneEntry(entry, linkedNodes);
       objects.push(DiagramObjectFactory.create(
         element,
         buildContext,
@@ -153,10 +153,10 @@ export class BlockDiagramModel {
     return null;
   }
 
-  /** Resolves a classless z-plane link to its terminal in nodeList. */
+  /** Resolves a classless z-plane link to its object in nodeList. */
   private static resolveZPlaneEntry(
     entry: HeapNode,
-    linkedTerminals: ReadonlyMap<number, HeapNodeBasicClass>,
+    linkedNodes: ReadonlyMap<number, HeapNodeBasicClass>,
   ): HeapNodeBasicClass {
     if (!(entry instanceof HeapNodeBasicClass)) {
       throw new Error(`Diagram list entry <${entry.tagName}> is not a HeapNodeBasicClass`);
@@ -166,11 +166,11 @@ export class BlockDiagramModel {
     }
 
     const uid = entry.getUid();
-    return uid == null ? entry : linkedTerminals.get(uid) ?? entry;
+    return uid == null ? entry : linkedNodes.get(uid) ?? entry;
   }
 
-  /** Indexes fPTerm children found at nodeList > sRN > termList by UID. */
-  private static getFrontPanelTerminalsByUid(
+  /** Indexes classed nodes under nodeList > sRN > termList by UID. */
+  private static getTermListNodesByUid(
     nodeList: HeapNode | null,
   ): Map<number, HeapNodeBasicClass> {
     if (nodeList == null) {
@@ -180,23 +180,23 @@ export class BlockDiagramModel {
       throw new Error('Diagram list <nodeList> is not a HeapNodeBasicList');
     }
 
-    const terminalsByUid = new Map<number, HeapNodeBasicClass>();
+    const nodesByUid = new Map<number, HeapNodeBasicClass>();
     for (const node of nodeList.children) {
       if (!(node instanceof HeapNodeBasicClass) || !node.matchesClassName('sRN')) {
         continue;
       }
       const termList = node.findChildByTagName('termList');
-      for (const terminal of termList?.children ?? []) {
-        if (!(terminal instanceof HeapNodeBasicClass) || !terminal.matchesClassName('fPTerm')) {
+      for (const term of termList?.children ?? []) {
+        if (!(term instanceof HeapNodeBasicClass) || term.className == null) {
           continue;
         }
-        const uid = terminal.getUid();
+        const uid = term.getUid();
         if (uid != null) {
-          terminalsByUid.set(uid, terminal);
+          nodesByUid.set(uid, term);
         }
       }
     }
-    return terminalsByUid;
+    return nodesByUid;
   }
 
   /** Calculates the local drawing origin for one diagram entry. */

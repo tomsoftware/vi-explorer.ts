@@ -94,6 +94,10 @@ describe('diagram render order', () => {
     expect(renderableObjects.length).toBeGreaterThan(0);
     expect(new Set(renderableObjects.map((object) => getObjectKind(object))).size).toBeGreaterThan(1);
     expect(model.frontPanelTerminals.length).toBeGreaterThan(0);
+    expect(model.objects.filter((object) => object instanceof DiagramClusterConstant)).toHaveLength(2);
+    expect(model.objects.filter(
+      (object) => object instanceof DiagramScalarConstant && object.kind === 'string',
+    )).toHaveLength(1);
     expect(sourceElements.some((entry) =>
       entry instanceof HeapNodeBasicClass
       && entry.className == null
@@ -102,6 +106,7 @@ describe('diagram render order', () => {
     )).toBe(true);
     expect(model.wires.length).toBeGreaterThan(0);
     expect(model.subDiagrams.length).toBeGreaterThan(0);
+    expect(model.blocks.filter((block) => block.className === 'mux')).toHaveLength(2);
     expect(model.subDiagrams.every((subDiagram) => subDiagram instanceof DiagramObject)).toBe(true);
     expect(model.objects).toHaveLength(sourceElements.length);
     expect(model.objects.every(({ sourceNode }) => sourceNode instanceof HeapNodeBasicClass)).toBe(true);

@@ -38,8 +38,8 @@ export class DiagramClusterConstant extends DiagramObject {
       return null;
     }
 
-    const dco = node.findChildByTagName('bDConstDCO');
-    const ddo = dco?.children.find((child) => child.tagName === 'ddo') ?? null;
+    const dco = this.getDisplayController(node);
+    const ddo = dco?.findChildByTagName('ddo') ?? null;
     const displayNode = ddo instanceof HeapNodeBasicClass && ddo.matchesClassName('stdClust')
       ? ddo
       : ddo?.findChildByTagName('stdClust') ?? null;
@@ -48,6 +48,14 @@ export class DiagramClusterConstant extends DiagramObject {
     }
 
     return new DiagramClusterConstant(node, displayNode, origin);
+  }
+
+  /** Finds the direct DCO when it represents a cluster constant. */
+  private static getDisplayController(node: HeapNodeBasicClass): HeapNodeBasicClass | null {
+    const dco = node.findChildByTagName('dco');
+    return dco instanceof HeapNodeBasicClass && dco.matchesClassName('bDConstDCO')
+      ? dco
+      : null;
   }
 
   private static readFields(
