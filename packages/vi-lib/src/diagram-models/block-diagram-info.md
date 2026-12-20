@@ -15,9 +15,11 @@ This note describes the TypeScript path from the LabVIEW heap to SVG and the con
 ## Model and Traversal Goals
 
 - The heap tree remains the source of truth. `DiagramObject.sourceNode` preserves provenance; model objects derive render data without cloning the heap payload or duplicating the full heap tree.
-- Visit every direct entry of the diagram's `zPlaneList` and `nodeList` in their heap order. Each entry becomes one root in `BlockDiagramModel.objects`; concrete objects own recognized visual children in their original order.
-- Entries with no recognized visual representation remain as `DiagramObjectGroup` roots. Empty groups are exposed through `unmodeledElements` and marked in the SVG with `data-unmodeled="true"`.
+- Visit every direct entry of the diagram's `zPlaneList` and `nodeList` in their heap order. Each entry becomes one root in `BlockDiagramModel.objects`; do not discover visual objects by recursively scanning its heap descendants.
+- Class-name dispatch in `DiagramObjectFactory` uses `knownTypes`; a recognized structure resolves only its own frames and subdiagram in `DiagramStructureBlock`. Unknown entries fall back to a bounded `DiagramBlock` or a `DiagramObjectGroup`.
+- Empty groups are exposed through `unmodeledElements` and marked in the SVG with `data-unmodeled="true"`.
 - The object tree is authoritative. Typed getters such as `blocks`, `labels`, and `subDiagrams` are recomputed from it when requested; no flattened object lists or typed projections are cached.
+- `BlockDiagramModel` resolves each direct diagram-list entry with `DiagramObjectFactory`; the factory dispatches known class names through a creator map. `DiagramStructureBlock` resolves its own frames and subdiagram model.
 - SVG paint order follows object-tree order. Do not regroup blocks, constants, terminals, or labels into separate drawing passes: overlaps depend on order.
 - Nested frames are separate diagram scopes. A structure owns its subdiagram, but frame objects belong to their own `BlockDiagramModel`; traversals for the parent must not descend through `diagramList`, `sequenceList`, or a nested `diag`.
 
@@ -37,7 +39,7 @@ Nested structures are owned by a [`DiagramStructureBlock`](./diagram-structure-b
 - [`svg-node.ts`](../diagram-renderer/svg-node.ts) defines the renderer tree and serializes it, including XML escaping.
 - [`PlusMinusPrimitiveRenderer`](../diagram-renderer/plus-minus-primitive-renderer.ts) resolves Add/Subtract primitives from `primResId` and draws their operator triangles.
 
-Renderer code should consume model data rather than performing independent heap searches. Object construction and type dispatch belong in `DiagramObjectFactory`; each concrete model interprets its own data. Keep source references available so unsupported objects can be investigated without losing heap provenance.
+Renderer code should consume model data rather than performing independent heap searches. Class-name dispatch belongs in `DiagramObjectFactory`; each concrete model resolves and interprets its own heap data. Keep source references available so unsupported objects can be investigated without losing heap provenance.
 
 ## Adding a Diagram Element
 

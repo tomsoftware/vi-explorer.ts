@@ -32,13 +32,16 @@ export class BlockDiagramModel {
     const buildContext: DiagramObjectBuildContext = {
       dfds,
       indicatorUids: BlockDiagramModel.getIndicatorUids(node),
-      modeledTerminalNodes: new Set<HeapNode>(),
       createFrameModel: (frameNode, frameName, frameOwner, positions) =>
         new BlockDiagramModel(frameNode, dfds, frameName, frameOwner, positions),
     };
     const objects: DiagramObject[] = [];
     for (const element of BlockDiagramModel.getDiagramElements(node)) {
-      objects.push(DiagramObjectFactory.create(element, buildContext));
+      objects.push(DiagramObjectFactory.create(
+        element,
+        buildContext,
+        BlockDiagramModel.getElementOrigin(element),
+      ));
     }
     this.objects = objects;
     this.wires = BlockDiagramModel.getWires(
@@ -148,6 +151,21 @@ export class BlockDiagramModel {
     }
   }
 
+  private static getElementOrigin(node: HeapNodeBasicClass): DiagramPoint {
+    if (
+      node.matchesClassName('term')
+      || node.matchesClassName('sRN')
+      || node.matchesClassName('hiddenFBNode')
+    ) {
+      return { x: 0, y: 0 };
+    }
+
+    const boundsNode = node.findChildByTagName('bounds');
+    return boundsNode instanceof HeapNodeRect
+      ? { x: boundsNode.left, y: boundsNode.top }
+      : { x: 0, y: 0 };
+  }
+
   private static getWires(
     diagram: HeapNodeBasicClass,
     objects: readonly DiagramObject[],
@@ -174,7 +192,7 @@ export class BlockDiagramModel {
       }
       subDiagram.frameNodes.forEach((frameNode, index) => {
         const offset = subDiagram.frameOffsets[index] ?? { x: 0, y: 0 };
-        for (const [uid, point] of DiagramObjectFactory.getSequenceFrameTerminalPositions(frameNode)) {
+        for (const [uid, point] of DiagramStructureBlock.getSequenceFrameTerminalPositions(frameNode)) {
           terminalPositions.set(uid, {
             x: bounds.left + offset.x + point.x,
             y: bounds.top + offset.y + point.y,
