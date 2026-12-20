@@ -9,6 +9,7 @@ import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
 import { HeapNodeBasicList } from '../src/heap-storage/heap-node-basic-list';
 import { HeapNodeBool } from '../src/heap-storage/heap-node-bool';
 import { HeapNodeColor } from '../src/heap-storage/heap-node-color';
+import { HeapNodeConstants } from '../src/heap-storage/heap-node-constants';
 import { HeapNodeHelper } from '../src/heap-storage/heap-node-helper';
 import { HeapNodeRect } from '../src/heap-storage/heap-node-rect';
 import { HeapNodeStdInt } from '../src/heap-storage/heap-node-std-int';
@@ -30,6 +31,12 @@ function parseBlockDiagram(fixturePath: string, version: HeapFileVersion): HeapI
 }
 
 describe('HeapImporter', () => {
+  it('preserves field names represented by duplicate or non-identifier enum members', () => {
+    expect(HeapNodeConstants.getFieldNameByTypeId(361)).toBe('name');
+    expect(HeapNodeConstants.getFieldNameByTypeId(436)).toBe('name');
+    expect(HeapNodeConstants.getFieldNameByTypeId(453)).toBe('terminal ID');
+  });
+
   it('keeps value heap nodes directly under HeapNode', () => {
     expect(Object.getPrototypeOf(HeapNodeBool.prototype)).toBe(HeapNode.prototype);
     expect(Object.getPrototypeOf(HeapNodeColor.prototype)).toBe(HeapNode.prototype);
