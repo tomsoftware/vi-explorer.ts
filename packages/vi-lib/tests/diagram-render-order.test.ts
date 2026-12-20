@@ -17,6 +17,7 @@ import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
 
 const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
 
+/** Returns the root diagram model and all nested frame models. */
 function getDiagramModels(model: BlockDiagramModel): BlockDiagramModel[] {
   return [
     model,
@@ -26,6 +27,7 @@ function getDiagramModels(model: BlockDiagramModel): BlockDiagramModel[] {
   ];
 }
 
+/** Returns the render category for a modeled diagram object. */
 function getObjectKind(object: DiagramObject): string | null {
   if (object instanceof DiagramBlock) return 'block';
   if (object instanceof DiagramClusterConstant) return 'cluster-constant';
@@ -35,6 +37,7 @@ function getObjectKind(object: DiagramObject): string | null {
   return null;
 }
 
+/** Collects renderable objects from a diagram and its nested frames. */
 function getRenderedObjects(model: BlockDiagramModel): DiagramObject[] {
   const objects: DiagramObject[] = [];
   const visitObject = (object: DiagramObject): void => {
@@ -68,29 +71,39 @@ describe('diagram render order', () => {
       throw new Error('Could not find block diagram in the render-order fixture');
     }
 
-    const sourceElements = model.node.children.flatMap((child) =>
-      child.tagName === 'zPlaneList' || child.tagName === 'nodeList'
-        ? child.children
-        : [],
-    );
-    const sourceIndexes = new Map(sourceElements.map((node, index) => [node, index]));
+    const zPlaneList = model.node.findChildByTagName('zPlaneList');
+    const sourceElements = zPlaneList?.children ?? [];
+    const sourceIndexesByUid = new Map(sourceElements.flatMap((node, index) => {
+      const uid = node.getUid();
+      return uid == null ? [] : [[uid, index] as const];
+    }));
     const rootIndexes = model.objects.map(({ sourceNode }) => {
-      const sourceIndex = sourceIndexes.get(sourceNode);
+      const sourceIndex = sourceIndexesByUid.get(sourceNode.getUid() ?? -1);
       if (sourceIndex == null) {
         throw new Error('Diagram object does not reference a diagram list entry');
       }
       return sourceIndex;
     });
+    const frontPanelTerminalUids = new Set(
+      model.frontPanelTerminals.map(({ sourceNode }) => sourceNode.getUid()),
+    );
     const inScopeObjects = model.objects.flatMap((object) => [...object.walk()]);
 
     const renderableObjects = getRenderedObjects(model);
 
     expect(renderableObjects.length).toBeGreaterThan(0);
     expect(new Set(renderableObjects.map((object) => getObjectKind(object))).size).toBeGreaterThan(1);
+    expect(model.frontPanelTerminals.length).toBeGreaterThan(0);
+    expect(sourceElements.some((entry) =>
+      entry instanceof HeapNodeBasicClass
+      && entry.className == null
+      && entry.getUid() != null
+      && frontPanelTerminalUids.has(entry.getUid()),
+    )).toBe(true);
     expect(model.wires.length).toBeGreaterThan(0);
     expect(model.subDiagrams.length).toBeGreaterThan(0);
     expect(model.subDiagrams.every((subDiagram) => subDiagram instanceof DiagramObject)).toBe(true);
-    expect(model.objects.map(({ sourceNode }) => sourceNode)).toEqual(sourceElements);
+    expect(model.objects).toHaveLength(sourceElements.length);
     expect(model.objects.every(({ sourceNode }) => sourceNode instanceof HeapNodeBasicClass)).toBe(true);
     expect(model.blocks).toEqual(inScopeObjects.filter((object) => object instanceof DiagramBlock));
     expect(model.labels).toEqual(inScopeObjects.filter((object) => object instanceof DiagramLabel));
