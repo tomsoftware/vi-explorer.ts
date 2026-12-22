@@ -32,7 +32,7 @@ export class ViResourceContainer {
     this.dataOffset = dataSetOffset + headerReader.readUInt32('vi-resource-container.dataOffset@' + this.name);
     this.INT4 = headerReader.readUInt32('vi-resource-container.INT4@' + this.name);
 
-    ViResourceContainer.logging.log('Found container header "'+ name +'" at '+ headerOffset +' point to '+ this.dataOffset);
+    // ViResourceContainer.logging.log('Found container header "'+ name +'" at '+ headerOffset +' point to '+ this.dataOffset);
 
     // create reader to reade the parts header
     this.reader = reader.createSubReader(this.dataOffset, null);

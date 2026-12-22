@@ -74,9 +74,17 @@ export class HttpFileProvider implements FileProvider {
     public static async fromUrlList(baseUrl: string, fileListUrl: string): Promise<HttpFileProvider> {
         const response = await fetch(baseUrl + fileListUrl);
         const text = await response.text();
+        if (text.indexOf('<') !== -1) {
+            HttpFileProvider.logger.warn('The file list at "{0}" seems to be an HTML page.', baseUrl + fileListUrl);
+            return new HttpFileProvider(baseUrl, []); 
+        }
+
         const fileList = text.split(/\r\n|\r|\n/)
             .map(line => line.trim())
-            .filter(line => line.length > 0);
+            // replace leading "./" or "/" with "" to normalize paths
+            .map(line => line.replace(/^(\.\/|\/)+/, ""))
+            .filter(line => line.length > 0)
+            .sort((a, b) => a.localeCompare(b));
 
         return new HttpFileProvider(baseUrl, fileList);
     }

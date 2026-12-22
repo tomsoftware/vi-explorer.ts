@@ -15,6 +15,7 @@
   "editor": {
     "title": "Editor",
     "viewsLabel": "Editor views",
+    "noBlockDiagram": "No block diagram.",
     "tabs": {
       "properties": "Property View",
       "blockDiagram": "Block Diagram",
@@ -24,6 +25,12 @@
       "typeDefinitions": "Type Definitions",
       "dfds": "DFDS"
     }
+  },
+  "blockDiagramRaw": {
+    "format": "Format",
+    "openInNewWindow": "Open in new window",
+    "download": "Download {format}",
+    "previewTitle": "Block diagram preview ({format})"
   },
   "properties": {
     "title": "Properties",

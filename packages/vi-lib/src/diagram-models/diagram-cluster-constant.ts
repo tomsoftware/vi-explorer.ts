@@ -1,8 +1,9 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
-import { DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
 
 export interface DiagramClusterField {
   readonly bounds: DiagramBounds;
@@ -15,11 +16,11 @@ export class DiagramClusterConstant extends DiagramObject {
   public readonly collapsed: boolean;
 
   private constructor(
-    public readonly node: HeapNode,
-    public readonly displayNode: HeapNode,
+    public readonly node: HeapNodeBasicClass,
+    public readonly displayNode: HeapNodeBasicClass,
     origin: { x: number; y: number },
   ) {
-    super();
+    super(node);
     const localBounds = DiagramClusterConstant.readOwnBounds(displayNode);
     if (localBounds == null) {
       throw new Error('Cluster constant display node has no bounds');
@@ -30,23 +31,31 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   public static fromHeapNode(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     origin: { x: number; y: number },
   ): DiagramClusterConstant | null {
-    if (node.className !== 'term') {
+    if (HeapNodeBasicClass.getClassName(node) !== 'term') {
       return null;
     }
 
-    const dco = node.findChild('bDConstDCO');
-    const ddo = dco?.children.find((child) => child.tagName === 'ddo') ?? null;
-    const displayNode = ddo?.className === 'stdClust'
+    const dco = this.getDisplayController(node);
+    const ddo = dco?.findChildByTagName('ddo') ?? null;
+    const displayNode = ddo instanceof HeapNodeBasicClass && ddo.matchesClassName('stdClust')
       ? ddo
-      : ddo?.findChild('stdClust') ?? null;
-    if (displayNode == null || this.readOwnBounds(displayNode) == null) {
+      : ddo?.findChildByTagName('stdClust') ?? null;
+    if (!(displayNode instanceof HeapNodeBasicClass) || this.readOwnBounds(displayNode) == null) {
       return null;
     }
 
     return new DiagramClusterConstant(node, displayNode, origin);
+  }
+
+  /** Finds the direct DCO when it represents a cluster constant. */
+  private static getDisplayController(node: HeapNodeBasicClass): HeapNodeBasicClass | null {
+    const dco = node.findChildByTagName('dco');
+    return dco instanceof HeapNodeBasicClass && dco.matchesClassName('bDConstDCO')
+      ? dco
+      : null;
   }
 
   private static readFields(
@@ -112,8 +121,8 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   private static readFieldLabel(field: HeapNode): string {
-    for (const label of field.findChildren('label')) {
-      const value = label.findChild('textRec')?.findNodeType(HeapNodeString) ?? null;
+    for (const label of field.findChildrenByTagName('label')) {
+      const value = label.findChildByTagName('textRec')?.findNodeType(HeapNodeString) ?? null;
       if (value != null) {
         const text = value.value.asAscii.trim();
         if (text.length > 0) {
@@ -130,16 +139,11 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   private static readOwnBounds(node: HeapNode): DiagramBounds | null {
-    const rect = node.children.find((child) => child.tagName === 'bounds');
+    const rect = node.findChildByTagName('bounds');
     if (rect instanceof HeapNodeRect) {
-      return {
-        left: rect.left,
-        top: rect.top,
-        right: rect.right,
-        bottom: rect.bottom,
-      };
+      return diagramBoundsFromRect(rect);
     }
-    return this.readBounds(node);
+    return null;
   }
 
   private static translate(

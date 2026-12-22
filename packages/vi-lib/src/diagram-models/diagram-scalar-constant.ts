@@ -1,10 +1,11 @@
 import { HeapNode } from "../heap-storage/heap-node";
+import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DFDS } from "../container/dfds";
 import { VCTPType } from "../vctp-parsing/vctp-types";
-import { DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
 
 export type DiagramScalarConstantKind = "number" | "string";
 
@@ -35,13 +36,13 @@ export class DiagramScalarConstant extends DiagramObject {
   public readonly valueText: string | null;
 
   private constructor(
-    public readonly node: HeapNode,
-    public readonly displayNode: HeapNode,
+    public readonly node: HeapNodeBasicClass,
+    public readonly displayNode: HeapNodeBasicClass,
     kind: DiagramScalarConstantKind,
     origin: { x: number; y: number },
     dfds: DFDS | null,
   ) {
-    super();
+    super(node);
     const localBounds = DiagramScalarConstant.readDisplayBounds(displayNode);
     if (localBounds == null) {
       throw new Error("Scalar constant display node has no bounds");
@@ -53,44 +54,57 @@ export class DiagramScalarConstant extends DiagramObject {
   }
 
   public static fromHeapNode(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     origin: { x: number; y: number },
     dfds: DFDS | null = null,
   ): DiagramScalarConstant | null {
-    if (node.className !== "term") {
+    if (HeapNodeBasicClass.getClassName(node) !== "term") {
       return null;
     }
 
-    const dco = node.findChild("bDConstDCO");
-    const ddo = dco?.children.find((child) => child.tagName === "ddo") ?? null;
-    const display = ddo?.className === "stdNum" || ddo?.className === "stdString"
+    const dco = this.getDisplayController(node);
+    const ddo = dco?.findChildByTagName("ddo") ?? null;
+    const displayClassName = ddo == null ? null : HeapNodeBasicClass.getClassName(ddo);
+    const display = displayClassName === "stdNum" || displayClassName === "stdString"
       ? ddo
-      : ddo?.findChild("stdNum") ?? ddo?.findChild("stdString") ?? null;
-    if (display == null) {
+      : ddo?.findChildByTagName("stdNum") ?? ddo?.findChildByTagName("stdString") ?? null;
+    if (!(display instanceof HeapNodeBasicClass)) {
       return null;
     }
 
-    const kind = display.className === "stdString" ? "string" : "number";
+    const kind = HeapNodeBasicClass.getClassName(display) === "stdString" ? "string" : "number";
     if (this.readDisplayBounds(display) == null) {
       return null;
     }
     return new DiagramScalarConstant(node, display, kind, origin, dfds);
   }
 
+  /** Finds the direct DCO when it represents a scalar constant. */
+  private static getDisplayController(node: HeapNodeBasicClass): HeapNodeBasicClass | null {
+    const dco = node.findChildByTagName("dco");
+    return dco instanceof HeapNodeBasicClass && dco.matchesClassName("bDConstDCO")
+      ? dco
+      : null;
+  }
+
   private static readDisplayBounds(node: HeapNode): DiagramBounds | null {
-    const boundsNode = node.children.find((child) => child.tagName === "bounds");
-    const bounds = boundsNode instanceof HeapNodeRect
-      ? this.asBounds(boundsNode)
-      : this.readBounds(node);
-    if (bounds == null) {
+    const boundsNode = node.findChildByTagName("bounds");
+    if (!(boundsNode instanceof HeapNodeRect)) {
       return null;
     }
+    const bounds = diagramBoundsFromRect(boundsNode);
 
-    const partsList = node.children.find((child) => child.tagName === "partsList");
-    const parts = (partsList?.children ?? [])
-      .filter((part) => part.className !== "label")
-      .map((part) => this.readBounds(part))
-      .filter((partBounds): partBounds is DiagramBounds => partBounds != null);
+    const partsList = node.findChildByTagName("partsList");
+    const parts: DiagramBounds[] = [];
+    for (const part of partsList?.children ?? []) {
+      if (HeapNodeBasicClass.getClassName(part) === "label") {
+        continue;
+      }
+      const partBounds = part.findChildByTagName("bounds");
+      if (partBounds instanceof HeapNodeRect) {
+        parts.push(diagramBoundsFromRect(partBounds));
+      }
+    }
     if (parts.length === 0) {
       return bounds;
     }
@@ -107,12 +121,12 @@ export class DiagramScalarConstant extends DiagramObject {
   }
 
   private static readValueText(
-    node: HeapNode,
+    node: HeapNodeBasicClass,
     kind: DiagramScalarConstantKind,
     dfds: DFDS | null,
   ): string | null {
-    const dco = node.findChild("bDConstDCO");
-    const data = dco?.findChild("DefaultData")
+    const dco = this.getDisplayController(node);
+    const data = dco?.findChildByTagName("DefaultData")
       ?? dco?.children.find((child) => child instanceof HeapNodeString);
     if (data instanceof HeapNodeString) {
       const bytes = data.value.buffer;
@@ -188,15 +202,6 @@ export class DiagramScalarConstant extends DiagramObject {
       }
     }
     return new TextDecoder("utf-8").decode(bytes);
-  }
-
-  private static asBounds(rect: HeapNodeRect): DiagramBounds {
-    return {
-      left: rect.left,
-      top: rect.top,
-      right: rect.right,
-      bottom: rect.bottom,
-    };
   }
 
   private static translate(

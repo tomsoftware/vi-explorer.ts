@@ -1,220 +1,231 @@
 import { HeapNode } from '../heap-storage/heap-node';
+import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { DiagramBlock } from './diagram-block';
 import { DiagramClusterConstant } from './diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
 import { DiagramLabel } from './diagram-label';
-import { DiagramBounds, DiagramObject, DiagramPoint } from './diagram-object';
+import { DiagramBounds, DiagramObject, DiagramObjectGroup, DiagramPoint } from './diagram-object';
 import { DiagramScalarConstant } from './diagram-scalar-constant';
 import { DiagramWire } from './diagram-wire';
 import { DFDS } from '../container/dfds';
 import { BaseSubDiagram } from './base-sub-diagram';
-import { DiagramCaseStructure } from './diagram-case-structure';
 import { DiagramFlatSequence } from './diagram-flat-sequence';
-import { DiagramForLoop } from './diagram-for-loop';
-
+import { DiagramStructureBlock } from './diagram-structure-block';
+import { DiagramObjectFactory, type DiagramObjectBuildContext } from './diagram-object-factory';
+import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
+import { HeapNodeRect } from '../heap-storage/heap-node-rect';
+import { diagramBoundsFromRect } from './diagram-object';
 
 /** Projects the parsed heap tree into render-ready block-diagram elements. */
-export class BlockDiagramModel extends DiagramObject {
-  public readonly blocks: DiagramBlock[];
-  public readonly clusterConstants: DiagramClusterConstant[];
-  public readonly scalarConstants: DiagramScalarConstant[];
-  public readonly frontPanelTerminals: DiagramFrontPanelTerminal[];
-  public readonly labels: DiagramLabel[];
-  public readonly wires: DiagramWire[];
-  public readonly subDiagrams: BaseSubDiagram[];
+export class BlockDiagramModel {
+  public readonly objects: readonly DiagramObject[];
+  public readonly wires: readonly DiagramWire[];
   public readonly extent: DiagramBounds;
 
+  /** Builds diagram objects from z-plane entries and resolves linked nodes. */
   public constructor(
-    public readonly node: HeapNode,
+    public readonly node: HeapNodeBasicClass,
     dfds: DFDS | null = null,
     public readonly name = 'Block diagram',
-    public readonly ownerNode: HeapNode | null = null,
+    public readonly ownerNode: HeapNodeBasicClass | null = null,
     externalTerminalPositions: ReadonlyMap<number, DiagramPoint> = new Map(),
   ) {
-    super();
-
-    const elements = BlockDiagramModel.getDiagramElements(node);
-    this.blocks = elements
-      .map((element) => DiagramBlock.fromHeapNode(element))
-      .filter((block): block is DiagramBlock => block != null);
-
-    this.clusterConstants = elements.flatMap((element) => {
-      const bounds = BlockDiagramModel.readBounds(element);
-      const origin = element.className === 'term'
-        || element.className === 'sRN'
-        || element.className === 'hiddenFBNode'
-        ? { x: 0, y: 0 }
-        : { x: bounds?.left ?? 0, y: bounds?.top ?? 0 };
-      const terms = element.className === 'term'
-        ? [element]
-        : element.findNodesUntil('term', BlockDiagramModel.isDiagramBoundary);
-      return terms
-        .map((term) => DiagramClusterConstant.fromHeapNode(term, origin))
-        .filter((cluster): cluster is DiagramClusterConstant => cluster != null);
-    });
-
-    this.scalarConstants = elements.flatMap((element) => {
-      const bounds = BlockDiagramModel.readBounds(element);
-      const origin = element.className === 'term'
-        || element.className === 'sRN'
-        || element.className === 'hiddenFBNode'
-        ? { x: 0, y: 0 }
-        : { x: bounds?.left ?? 0, y: bounds?.top ?? 0 };
-      const terms = element.className === 'term'
-        ? [element]
-        : element.findNodesUntil('term', BlockDiagramModel.isDiagramBoundary);
-      return terms
-        .map((term) => DiagramScalarConstant.fromHeapNode(term, origin, dfds))
-        .filter((constant): constant is DiagramScalarConstant => constant != null);
-    });
-
-    const indicatorUids = BlockDiagramModel.getIndicatorUids(node);
-    this.frontPanelTerminals = [...new Set(elements.flatMap((element) =>
-      element.className === 'fPTerm'
-        ? [element]
-        : element.findNodesUntil('fPTerm', BlockDiagramModel.isDiagramBoundary),
-    ))]
-      .map((element) => DiagramFrontPanelTerminal.fromHeapNode(element, indicatorUids))
-      .filter((terminal): terminal is DiagramFrontPanelTerminal => terminal != null);
-
-    this.labels = elements
-      .map((element) => DiagramLabel.fromHeapNode(element))
-      .filter((label): label is DiagramLabel => label != null);
-
-    this.subDiagrams = BlockDiagramModel.getSubDiagrams(elements, dfds);
+    const buildContext: DiagramObjectBuildContext = {
+      dfds,
+      indicatorUids: BlockDiagramModel.getIndicatorUids(node),
+      createFrameModel: (frameNode, frameName, frameOwner, positions) =>
+        new BlockDiagramModel(frameNode, dfds, frameName, frameOwner, positions),
+    };
+    const zPlaneList = node.findChildByTagName('zPlaneList');
+    if (zPlaneList != null && !(zPlaneList instanceof HeapNodeBasicList)) {
+      throw new Error('Diagram list <zPlaneList> is not a HeapNodeBasicList');
+    }
+    const nodeList = node.findChildByTagName('nodeList');
+    const linkedNodes = BlockDiagramModel.getTermListNodesByUid(nodeList);
+    const objects: DiagramObject[] = [];
+    for (const entry of zPlaneList?.children ?? []) {
+      const element = BlockDiagramModel.resolveZPlaneEntry(entry, linkedNodes);
+      objects.push(DiagramObjectFactory.create(
+        element,
+        buildContext,
+        BlockDiagramModel.getElementOrigin(element),
+      ));
+    }
+    this.objects = objects;
     this.wires = BlockDiagramModel.getWires(
       node,
-      elements,
+      objects,
       externalTerminalPositions,
       this.subDiagrams,
     );
-    this.extent = BlockDiagramModel.getExtent(
-      this.blocks,
-      this.clusterConstants,
-      this.scalarConstants,
-      this.frontPanelTerminals,
-      this.labels,
-      this.wires,
+    this.extent = BlockDiagramModel.getExtent(this.objects, this.wires);
+  }
+
+  /** Returns all block objects in the diagram tree. */
+  public get blocks(): readonly DiagramBlock[] {
+    return this.getObjects(
+      (object): object is DiagramBlock => object instanceof DiagramBlock,
     );
   }
 
+  /** Returns all cluster constants in the diagram tree. */
+  public get clusterConstants(): readonly DiagramClusterConstant[] {
+    return this.getObjects(
+      (object): object is DiagramClusterConstant => object instanceof DiagramClusterConstant,
+    );
+  }
+
+  /** Returns all scalar constants in the diagram tree. */
+  public get scalarConstants(): readonly DiagramScalarConstant[] {
+    return this.getObjects(
+      (object): object is DiagramScalarConstant => object instanceof DiagramScalarConstant,
+    );
+  }
+
+  /** Returns all front-panel terminals in the diagram tree. */
+  public get frontPanelTerminals(): readonly DiagramFrontPanelTerminal[] {
+    return this.getObjects(
+      (object): object is DiagramFrontPanelTerminal => object instanceof DiagramFrontPanelTerminal,
+    );
+  }
+
+  /** Returns all labels in the diagram tree. */
+  public get labels(): readonly DiagramLabel[] {
+    return this.getObjects(
+      (object): object is DiagramLabel => object instanceof DiagramLabel,
+    );
+  }
+
+  /** Returns all nested subdiagrams in the diagram tree. */
+  public get subDiagrams(): readonly BaseSubDiagram[] {
+    const subDiagrams: BaseSubDiagram[] = [];
+    for (const object of this.getObjects(
+      (candidate): candidate is DiagramStructureBlock => candidate instanceof DiagramStructureBlock,
+    )) {
+      subDiagrams.push(object.subDiagram);
+    }
+    return subDiagrams;
+  }
+
+  /** Returns source nodes for unmodeled, empty root objects. */
+  public get unmodeledElements(): readonly HeapNode[] {
+    const nodes: HeapNode[] = [];
+    for (const object of this.objects) {
+      if (object instanceof DiagramObjectGroup && object.children.length === 0) {
+        nodes.push(object.sourceNode);
+      }
+    }
+    return nodes;
+  }
+
+  /** Selects objects of a requested model type while preserving tree order. */
+  private getObjects<T extends DiagramObject>(
+    isObjectType: (object: DiagramObject) => object is T,
+  ): T[] {
+    const objects: T[] = [];
+    for (const root of this.objects) {
+      for (const object of root.walk()) {
+        if (isObjectType(object)) {
+          objects.push(object);
+        }
+      }
+    }
+    return objects;
+  }
+
+  /** Creates a diagram model from a parsed heap tree, when one is present. */
   public static fromHeapTree(tree: HeapNode[], dfds: DFDS | null = null): BlockDiagramModel | null {
     const diagram = BlockDiagramModel.findDiagram(tree);
     return diagram == null ? null : new BlockDiagramModel(diagram, dfds);
   }
 
-  private static findDiagram(nodes: HeapNode[]): HeapNode | null {
-    for (const node of nodes) {
-      if (node.className === 'diag') {
-        return node;
+  /** Finds the explicit root diagram node in a heap tree. */
+  private static findDiagram(nodes: HeapNode[]): HeapNodeBasicClass | null {
+    for (const rootObject of nodes) {
+      if (!(rootObject instanceof HeapNodeBasicClass) || rootObject.tagName !== 'SL__rootObject') {
+        continue;
       }
-      const nested = node.findNodeUntil('diag', BlockDiagramModel.isDiagramBoundary);
-      if (nested != null) {
-        return nested;
+      const root = rootObject.findChildByTagName('root');
+      if (root instanceof HeapNodeBasicClass && root.matchesClassName('diag')) {
+        return root;
       }
     }
     return null;
   }
 
-  private static getDiagramElements(diagram: HeapNode): HeapNode[] {
-    return ['zPlaneList', 'nodeList'].flatMap((listName) => {
-      const list = diagram.findChild(listName);
-      return list?.children ?? [];
-    });
+  /** Resolves a classless z-plane link to its object in nodeList. */
+  private static resolveZPlaneEntry(
+    entry: HeapNode,
+    linkedNodes: ReadonlyMap<number, HeapNodeBasicClass>,
+  ): HeapNodeBasicClass {
+    if (!(entry instanceof HeapNodeBasicClass)) {
+      throw new Error(`Diagram list entry <${entry.tagName}> is not a HeapNodeBasicClass`);
+    }
+    if (entry.className != null) {
+      return entry;
+    }
+
+    const uid = entry.getUid();
+    return uid == null ? entry : linkedNodes.get(uid) ?? entry;
   }
 
-  private static getSubDiagrams(
-    elements: HeapNode[],
-    dfds: DFDS | null,
-  ): BaseSubDiagram[] {
-    const subDiagrams: BaseSubDiagram[] = [];
-    for (const element of elements) {
-      const diagramList = element.findChild('diagramList');
-      const sequenceList = element.findChild('sequenceList');
-      if (diagramList == null && sequenceList == null) {
+  /** Indexes classed nodes under nodeList > sRN > termList by UID. */
+  private static getTermListNodesByUid(
+    nodeList: HeapNode | null,
+  ): Map<number, HeapNodeBasicClass> {
+    if (nodeList == null) {
+      return new Map();
+    }
+    if (!(nodeList instanceof HeapNodeBasicList)) {
+      throw new Error('Diagram list <nodeList> is not a HeapNodeBasicList');
+    }
+
+    const nodesByUid = new Map<number, HeapNodeBasicClass>();
+    for (const node of nodeList.children) {
+      if (!(node instanceof HeapNodeBasicClass) || !node.matchesClassName('sRN')) {
         continue;
       }
-
-      const candidateFrameNodes = sequenceList == null
-        ? diagramList?.findChildren('diag') ?? []
-        : sequenceList.children;
-      const frameEntries = candidateFrameNodes.flatMap((frameNode, index) => {
-        const frameDiagram = sequenceList == null
-          ? frameNode
-          : frameNode.findChild('diagramList')?.findChild('diag') ?? null;
-        return frameDiagram == null
-          ? []
-          : [{ frameNode, frameDiagram, index }];
-      });
-      const frameNodes = frameEntries.map(({ frameNode }) => frameNode);
-      const frameDiagrams = frameEntries.map(({ frameNode, frameDiagram, index }) =>
-        new BlockDiagramModel(
-          frameDiagram,
-          dfds,
-          `${element.className ?? 'Structure'} — frame ${index + 1}`,
-          element,
-          BlockDiagramModel.getSubDiagramTerminalPositions(
-            element,
-            sequenceList == null ? null : frameNode,
-          ),
-        ),
-      );
-
-      if (element.className === 'forLoop' || element.className === 'whileLoop') {
-        subDiagrams.push(new DiagramForLoop(element, frameNodes, frameDiagrams));
-      } else if (element.className === 'flatSequence' || sequenceList != null) {
-        subDiagrams.push(new DiagramFlatSequence(element, frameNodes, frameDiagrams));
-      } else {
-        subDiagrams.push(new DiagramCaseStructure(element, frameNodes, frameDiagrams));
+      const termList = node.findChildByTagName('termList');
+      for (const term of termList?.children ?? []) {
+        if (!(term instanceof HeapNodeBasicClass) || term.className == null) {
+          continue;
+        }
+        const uid = term.getUid();
+        if (uid != null) {
+          nodesByUid.set(uid, term);
+        }
       }
     }
-    return subDiagrams;
+    return nodesByUid;
   }
 
-  private static isDiagramBoundary(node: HeapNode): boolean {
-    return node.tagName === 'diagramList'
-      || node.tagName === 'sequenceList'
-      || node.className === 'diag';
-  }
-
-  private static getSubDiagramTerminalPositions(
-    element: HeapNode,
-    sequenceFrame: HeapNode | null = null,
-  ): Map<number, DiagramPoint> {
-    const bounds = BlockDiagramModel.readBounds(element);
-    const positions = new Map<number, DiagramPoint>();
-    if (bounds != null) {
-      for (const [uid, point] of DiagramWire.getTerminalPositions([element])) {
-        positions.set(uid, { x: point.x - bounds.left, y: point.y - bounds.top });
-      }
+  /** Calculates the local drawing origin for one diagram entry. */
+  private static getElementOrigin(node: HeapNodeBasicClass): DiagramPoint {
+    if (
+      node.matchesClassName('term')
+      || node.matchesClassName('sRN')
+      || node.matchesClassName('hiddenFBNode')
+    ) {
+      return { x: 0, y: 0 };
     }
 
-    if (sequenceFrame != null) {
-      for (const [uid, point] of BlockDiagramModel.getSequenceFrameTerminalPositions(sequenceFrame)) {
-        positions.set(uid, point);
-      }
-    }
-
-    return positions;
+    const boundsNode = node.findChildByTagName('bounds');
+    return boundsNode instanceof HeapNodeRect
+      ? { x: boundsNode.left, y: boundsNode.top }
+      : { x: 0, y: 0 };
   }
 
-  private static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, DiagramPoint> {
-    const bounds = BlockDiagramModel.readBounds(frameNode);
-    const origin = bounds ?? { left: 0, top: 0 };
-    return new Map([...DiagramWire.getTerminalPositions([frameNode])].map(([uid, point]) => [
-      uid,
-      { x: point.x - origin.left, y: point.y - origin.top },
-    ]));
-  }
-
+  /** Builds signal wires using terminal positions from this diagram scope. */
   private static getWires(
-    diagram: HeapNode,
-    elements: HeapNode[],
+    diagram: HeapNodeBasicClass,
+    objects: readonly DiagramObject[],
     externalTerminalPositions: ReadonlyMap<number, DiagramPoint>,
-    subDiagrams: BaseSubDiagram[],
+    subDiagrams: readonly BaseSubDiagram[],
   ): DiagramWire[] {
     const terminalPositions = new Map(externalTerminalPositions);
-    for (const [uid, point] of DiagramWire.getTerminalPositions(elements)) {
+    for (const [uid, point] of DiagramWire.getTerminalPositions(
+      BlockDiagramModel.getSourceNodes(objects),
+    )) {
       terminalPositions.set(uid, point);
     }
     for (const subDiagram of subDiagrams) {
@@ -222,13 +233,16 @@ export class BlockDiagramModel extends DiagramObject {
         continue;
       }
 
-      const bounds = BlockDiagramModel.readBounds(subDiagram.ownerNode);
+      const boundsNode = subDiagram.ownerNode.findChildByTagName('bounds');
+      const bounds = boundsNode instanceof HeapNodeRect
+        ? diagramBoundsFromRect(boundsNode)
+        : null;
       if (bounds == null) {
         continue;
       }
       subDiagram.frameNodes.forEach((frameNode, index) => {
         const offset = subDiagram.frameOffsets[index] ?? { x: 0, y: 0 };
-        for (const [uid, point] of BlockDiagramModel.getSequenceFrameTerminalPositions(frameNode)) {
+        for (const [uid, point] of DiagramFlatSequence.getSequenceFrameTerminalPositions(frameNode)) {
           terminalPositions.set(uid, {
             x: bounds.left + offset.x + point.x,
             y: bounds.top + offset.y + point.y,
@@ -237,10 +251,10 @@ export class BlockDiagramModel extends DiagramObject {
       });
     }
 
-    const signalList = diagram.findChild('signalList');
+    const signalList = diagram.findChildByTagName('signalList');
     const wires: DiagramWire[] = [];
     for (const signal of signalList?.children ?? []) {
-      if (signal.className !== 'signal') {
+      if (!(signal instanceof HeapNodeBasicClass) || !signal.matchesClassName('signal')) {
         continue;
       }
       const wire = new DiagramWire(signal, terminalPositions);
@@ -251,14 +265,22 @@ export class BlockDiagramModel extends DiagramObject {
     return wires;
   }
 
-  private static getIndicatorUids(diagram: HeapNode): Set<number> {
-    const signalList = diagram.findChild('signalList');
+  /** Enumerates source nodes for top-level diagram objects. */
+  private static *getSourceNodes(objects: readonly DiagramObject[]): Generator<HeapNodeBasicClass> {
+    for (const object of objects) {
+      yield object.sourceNode;
+    }
+  }
+
+  /** Collects terminal UIDs used to identify indicators. */
+  private static getIndicatorUids(diagram: HeapNodeBasicClass): Set<number> {
+    const signalList = diagram.findChildByTagName('signalList');
     const indicatorUids = new Set<number>();
     for (const signal of signalList?.children ?? []) {
-      if (signal.className !== 'signal') {
+      if (!(signal instanceof HeapNodeBasicClass) || !signal.matchesClassName('signal')) {
         continue;
       }
-      const termList = signal.findChild('termList');
+      const termList = signal.findChildByTagName('termList');
       // The first signal endpoint is the source; subsequent FP endpoints are indicators.
       for (const terminal of (termList?.children ?? []).slice(1)) {
         const uid = terminal.getUid();
@@ -270,24 +292,29 @@ export class BlockDiagramModel extends DiagramObject {
     return indicatorUids;
   }
 
+  /** Calculates the diagram bounds from renderable objects and wire routes. */
   private static getExtent(
-    blocks: DiagramBlock[],
-    clusterConstants: DiagramClusterConstant[],
-    scalarConstants: DiagramScalarConstant[],
-    frontPanelTerminals: DiagramFrontPanelTerminal[],
-    labels: DiagramLabel[],
-    wires: DiagramWire[],
+    objects: readonly DiagramObject[],
+    wires: readonly DiagramWire[],
   ): DiagramBounds {
     const xs: number[] = [];
     const ys: number[] = [];
-    for (const { bounds } of [...blocks, ...clusterConstants, ...scalarConstants, ...frontPanelTerminals, ...labels]) {
-      xs.push(bounds.left, bounds.right);
-      ys.push(bounds.top, bounds.bottom);
-    }
-    for (const { labelBounds } of frontPanelTerminals) {
-      if (labelBounds != null) {
-        xs.push(labelBounds.left, labelBounds.right);
-        ys.push(labelBounds.top, labelBounds.bottom);
+    for (const root of objects) {
+      for (const object of root.walk()) {
+        if (
+          object instanceof DiagramBlock
+          || object instanceof DiagramClusterConstant
+          || object instanceof DiagramScalarConstant
+          || object instanceof DiagramFrontPanelTerminal
+          || object instanceof DiagramLabel
+        ) {
+          xs.push(object.bounds.left, object.bounds.right);
+          ys.push(object.bounds.top, object.bounds.bottom);
+        }
+        if (object instanceof DiagramFrontPanelTerminal && object.labelBounds != null) {
+          xs.push(object.labelBounds.left, object.labelBounds.right);
+          ys.push(object.labelBounds.top, object.labelBounds.bottom);
+        }
       }
     }
     for (const { routes } of wires) {

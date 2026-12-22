@@ -2,8 +2,6 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BufferedFile } from '@tomsoftware/virtual-fs';
 import { describe, expect, it } from 'vitest';
-import { ViVersion } from '../src/vi-version';
-import { VCTP } from '../src/container/vctp';
 import { ViFile } from '../src/vi-file';
 
 const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin3.vi', import.meta.url));
@@ -18,7 +16,7 @@ describe('VCTP parsing', () => {
 
     const vi = new ViFile(testViFile);
 
-    const terminalTypeDef = vi.getTerminalDefinition();
+    const terminalTypeDef = vi.getTerminalDefinition()!;
 
     expect(terminalTypeDef.index).toBe(12);
     expect(terminalTypeDef.terminalPattern).toBe(19);

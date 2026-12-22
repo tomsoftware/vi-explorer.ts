@@ -2,56 +2,86 @@ import { Logger } from '@tomsoftware/logger';
 import { ViDataReader } from '../vi-data-reader';
 import { HeapNode } from './heap-node';
 import { HeapContentDataType, HeapContentWrapper } from './heap-content-wrapper';
-import { HeapNodeConstants } from './heap-node-constants';
-import { HeapNodeBool } from './heap-node-bool';
+import { HeapObjectType } from './heap-node-constants';
 import { HeapNodePStrList } from './heap-node-pstr-list';
 import { HeapNodePoint } from './heap-node-point';
 import { HeapNodeRect } from './heap-node-rect';
 import { HeapNodeStdInt } from './heap-node-std-int';
 import { HeapNodeString } from './heap-node-string';
-import { HeapNodeTDDataFill } from './heap-node-td-data-fill';
-import { HeapNodeTDDataFillLeaf } from './heap-node-td-data-fill-leaf';
 import { HeapNodeTypeId } from './heap-node-type-id';
-import { HeapNodeGeneric } from './heap-node-generic';
+import { HeapNodeUnknown } from './heap-node-unknown';
 import { HeapNodeCompressedWireTable } from './heap-node-compressed-wire-table';
-import { HeapAttribute, SL_SYSTEM_ATTRIB_TAGS } from './heap-attribute';
+import { HeapNodeBasicClass } from './heap-node-basic-class';
+import { HeapNodeBasicList } from './heap-node-basic-list';
+import { HeapNodeColor } from './heap-node-color';
 import { HeapFileVersion, HeapImporterContext, HeapNodeScope } from './heap-importer-context';
-import { Context } from 'node:vm';
 
 interface HeapReaders {
   containerReader: ViDataReader;
   dataReader: ViDataReader;
 }
 
-const RECT_TAGS = new Set([
-  'bounds', 'contRect', 'dBounds', 'pBounds', 'hoodBounds', 'iconBounds', 'growAreaBounds',
-  'docBounds', 'dynBounds', 'savedSize', 'termBounds',
-]);
-const POINT_TAGS = new Set(['origin', 'minPaneSize', 'minPanelSize', 'termHotPoint', 'MinButSize', 'nRC', 'oRC']);
-const STRING_TAGS = new Set([
-  'format', 'methName', 'nodeName', 'tagDLLName', 'DefaultData', 'PropItemName', 'plotName', 'name', 'tag', 'text',
-]);
-const TYPE_ID_TAGS = new Set(['typeDesc', 'histTD', 'connectorTM', 'omidTypeDesc', 'dataTypeDesc']);
-const DATA_FILL_TAGS = new Set(['StdNumMin', 'StdNumMax', 'StdNumInc']);
-const BOOL_TAGS = new Set([
-  'FpgaEnableBoundsMux', 'left', 'right', 'up', 'down', 'menu', 'autoScaleLock', 'autoScale',
-  'formatButton', 'fxpIsSigned', 'isBus',
-]);
-const STRING_ARRAY_TAGS = new Set(['strings', 'rowHeaders', 'columnHeaders', 'multiDimArrayElems']);
-const INT_ARRAY_TAGS = new Set(['arrayIndices', 'arraySelectionStart', 'arraySelectionEnd', 'multiDimArraySizes']);
-const STD_INT_TAGS = new Set([
-  'activeMarker', 'partID', 'partOrder', 'objFlags', 'howGrow', 'masterPart', 'conId', 'dIdx',
-  'dcoFiller', 'dsw', 'rsrcID', 'conNum', 'firstNodeIdx', 'graphType', 'GraphActivePlot',
-  'GraphActivePort', 'GraphActiveCursor', 'GraphMinPlotNum', 'GVNGrowTerms', 'GVNMaxGrowTerms',
-  'GVMinGVWidth', 'GVHoodTermWidth', 'MouseWheelSupport', 'SelectNRightType', 'refListLength',
-  'hGrowNodeListLength', 'i', 'index', 'inplace', 'typeCode', 'gridFlags', 'state', 'treeFlags',
-  'labelPosRow', 'labelPosCol', 'listboxFlags', 'lastSignalKind', 'methCode', 'numFrozenCols',
-  'numFrozenRows', 'baseListboxDoubleClickedRow', 'baseListboxClickedColumnHeader', 'nMajDivs',
-  'paramIdx', 'maxWordLength', 'override', 'overflow', 'quantize', 'shortCount', 'clumpNum',
-  'termBMPs', 'termListLength', 'annexDDOFlag', 'paneFlags', 'parmIndex', 'primIndex', 'primResID',
-  'paramTableOffset', 'cellPosRow', 'cellPosCol', 'selLabFlags', 'selLabData', 'tableFlags',
-  'comboBoxIndex', 'tagType', 'FpgaImplementation', 'PropItemCode', 'variantIndex', 'scaleRMin32',
-  'scaleRMax32', 'instrStyle', 'nVisItems', 'pRuntimeType', 'tdOffset',
+type HeapNodeConstructor = new (tagId: number, offset: number) => HeapNode;
+type HeapNodeConstructorEntry = [HeapObjectType, HeapNodeConstructor];
+
+function nodeConstructorEntries(
+  objectTypes: HeapObjectType[],
+  constructor: HeapNodeConstructor,
+): HeapNodeConstructorEntry[] {
+  return objectTypes.map((objectType): HeapNodeConstructorEntry => [objectType, constructor]);
+}
+
+const NODE_CONSTRUCTORS = new Map<HeapObjectType, HeapNodeConstructor>([
+  [HeapObjectType.compressedWireTable, HeapNodeCompressedWireTable],
+  ...nodeConstructorEntries([
+    HeapObjectType.dcoList, HeapObjectType.ddoList, HeapObjectType.diagramList, HeapObjectType.nodeList,
+    HeapObjectType.partsList, HeapObjectType.sequenceList, HeapObjectType.signalList, HeapObjectType.table,
+    HeapObjectType.termList, HeapObjectType.tunnelList, HeapObjectType.zPlaneList,
+  ], HeapNodeBasicList),
+  ...nodeConstructorEntries([
+    HeapObjectType.SL__arrayElement, HeapObjectType.SL__rootObject, HeapObjectType.caseSelDCO,
+    HeapObjectType.dco, HeapObjectType.ddo, HeapObjectType.image, HeapObjectType.label,
+    HeapObjectType.paneHierarchy, HeapObjectType.root, HeapObjectType.selString, HeapObjectType.textRec,
+  ], HeapNodeBasicClass),
+  ...nodeConstructorEntries([HeapObjectType.bgColor, HeapObjectType.fgColor], HeapNodeColor),
+  ...nodeConstructorEntries([
+    HeapObjectType.bounds, HeapObjectType.contRect, HeapObjectType.dBounds, HeapObjectType.docBounds,
+    HeapObjectType.dynBounds, HeapObjectType.growAreaBounds, HeapObjectType.hoodBounds,
+    HeapObjectType.iconBounds, HeapObjectType.pBounds, HeapObjectType.termBounds,
+  ], HeapNodeRect),
+  ...nodeConstructorEntries([
+    HeapObjectType.minPaneSize, HeapObjectType.minPanelSize, HeapObjectType.nRC, HeapObjectType.oRC,
+    HeapObjectType.origin, HeapObjectType.termHotPoint,
+  ], HeapNodePoint),
+  ...nodeConstructorEntries([
+    HeapObjectType.activePlot, HeapObjectType.format, HeapObjectType.methName, HeapObjectType.name,
+    HeapObjectType.name4, HeapObjectType.nodeName,
+  ], HeapNodeString),
+  ...nodeConstructorEntries([
+    HeapObjectType.connectorTM, HeapObjectType.dataTypeDesc, HeapObjectType.histTD,
+    HeapObjectType.omidTypeDesc, HeapObjectType.typeDesc,
+  ], HeapNodeTypeId),
+  ...nodeConstructorEntries([
+    HeapObjectType.ImageResID, HeapObjectType.activeDiag, HeapObjectType.activeMarker,
+    HeapObjectType.activeXScale, HeapObjectType.annexDDOFlag, HeapObjectType.cellPosRow,
+    HeapObjectType.cellPosCol, HeapObjectType.clumpNum, HeapObjectType.conId, HeapObjectType.conNum,
+    HeapObjectType.dIdx, HeapObjectType.dcoFiller, HeapObjectType.dsw, HeapObjectType.firstNodeIdx,
+    HeapObjectType.graphType, HeapObjectType.gridFlags, HeapObjectType.hGrowNodeListLength,
+    HeapObjectType.howGrow, HeapObjectType.i, HeapObjectType.index, HeapObjectType.inplace,
+    HeapObjectType.instrStyle, HeapObjectType.labelPosCol, HeapObjectType.labelPosRow,
+    HeapObjectType.lastSignalKind, HeapObjectType.listboxFlags, HeapObjectType.maxWordLength,
+    HeapObjectType.masterPart, HeapObjectType.methCode, HeapObjectType.nMajDivs,
+    HeapObjectType.nVisItems, HeapObjectType.numFrozenCols, HeapObjectType.numFrozenRows,
+    HeapObjectType.objFlags, HeapObjectType.override, HeapObjectType.paneFlags,
+    HeapObjectType.paramIdx, HeapObjectType.paramTableOffset, HeapObjectType.parmIndex,
+    HeapObjectType.partID, HeapObjectType.partOrder, HeapObjectType.pRuntimeType,
+    HeapObjectType.primIndex, HeapObjectType.primResID, HeapObjectType.quantize,
+    HeapObjectType.refListLength, HeapObjectType.rsrcID, HeapObjectType.selLabData,
+    HeapObjectType.selLabFlags, HeapObjectType.shortCount, HeapObjectType.state,
+    HeapObjectType.tableFlags, HeapObjectType.tagType, HeapObjectType.tdOffset,
+    HeapObjectType.termBMPs, HeapObjectType.termListLength, HeapObjectType.treeFlags,
+    HeapObjectType.typeCode, HeapObjectType.variantIndex, HeapObjectType.overflow,
+  ], HeapNodeStdInt),
 ]);
 
 /** Parses A, B, or C binary heap data into a hierarchy of heap nodes. */
@@ -169,7 +199,7 @@ export class HeapImporter {
         }
       }
 
-      const node = HeapImporter.createNode(tagId, scopeInfo, offset, parent, parents);
+      const node = HeapImporter.createNode(tagId, scopeInfo, offset);
       this.nodes.push(node);
 
       if (parent == null) {
@@ -181,7 +211,7 @@ export class HeapImporter {
 
       if (hasAttributes !== 0) {
         if (importerContext.isVersionC) {
-          node.parseAttributesC(container, data, importerContext);
+          node.parseAttributesC(container, data, scopeInfo, importerContext);
         }
         else {
           node.parseAttributesB(container);
@@ -198,61 +228,24 @@ export class HeapImporter {
   }
 
 
-  private static createNode(tagId: number, scopeInfo: number, offset: number, parent: HeapNode | null, parents: Map<HeapNode, HeapNode>): HeapNode {
-    const tagName = HeapNodeConstants.getFieldNameByTypeId(tagId);
-    // Text records use tag ID 3 for their string payload (for example C4 22).
-    if (tagId === 3 && parent?.tagName === 'textRec') {
-      return new HeapNodeString(tagId, scopeInfo, offset);
-    }
-    if (tagName === 'compressedWireTable') {
-      return new HeapNodeCompressedWireTable(tagId, scopeInfo, offset);
-    }
-    if (RECT_TAGS.has(tagName)) {
-      return new HeapNodeRect(tagId, scopeInfo, offset);
-    }
-    if (POINT_TAGS.has(tagName)) {
-      return new HeapNodePoint(tagId, scopeInfo, offset);
-    }
-    if (STRING_TAGS.has(tagName)) {
-      return new HeapNodeString(tagId, scopeInfo, offset);
-    }
-    if (TYPE_ID_TAGS.has(tagName)) {
-      return new HeapNodeTypeId(tagId, scopeInfo, offset);
-    }
-    if (tagName === 'real' || tagName === 'imaginary') {
-      return new HeapNodeTDDataFillLeaf(tagId, scopeInfo, offset);
-    }
-    if (DATA_FILL_TAGS.has(tagName)) {
-      return new HeapNodeTDDataFill(tagId, scopeInfo, offset);
-    }
-    if (tagName === 'buf' && HeapImporter.parentClassName(parent, parents) === 'multiLabel') {
-      return new HeapNodePStrList(tagId, scopeInfo, offset);
-    }
-    if (BOOL_TAGS.has(tagName)) {
-      return new HeapNodeBool(tagId, scopeInfo, offset);
-    }
-    if (tagId === -6 && parent != null) {
-      const parentParent = parents.get(parent) ?? null;
-      if (STRING_ARRAY_TAGS.has(parent.tagName) ||
-        (parent.tagName === 'baseListboxItemStrings' &&
-          HeapImporter.parentClassName(parentParent, parents) === 'multiDimArray')) {
-        return new HeapNodeString(tagId, scopeInfo, offset);
-      }
-      if (INT_ARRAY_TAGS.has(parent.tagName)) {
-        return new HeapNodeStdInt(tagId, scopeInfo, offset);
-      }
-    }
-    if (STD_INT_TAGS.has(tagName)) {
-      return new HeapNodeStdInt(tagId, scopeInfo, offset);
+  private static createNode(
+    tagId: number,
+    scopeInfo: number,
+    offset: number,
+  ): HeapNode {
+
+    const constructor = NODE_CONSTRUCTORS.get(tagId as HeapObjectType);
+    if (constructor != null) {
+      return new constructor(tagId, offset);
     }
 
-    // fallback
-    return new HeapNodeGeneric(tagId, scopeInfo, offset);
+    // unknown tag
+    return new HeapNodeUnknown(tagId, offset);
   }
 
   private static parentClassName(node: HeapNode | null, parents: Map<HeapNode, HeapNode>): string | null {
     while (node != null) {
-      const className = node.className;
+      const className = HeapNodeBasicClass.getClassName(node);
       if (className != null) {
         return className;
       }
@@ -263,4 +256,3 @@ export class HeapImporter {
 
 }
 
-export { HeapFileVersion as FileVersion };

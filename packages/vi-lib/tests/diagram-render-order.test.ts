@@ -1,0 +1,147 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { BufferedFile } from '@tomsoftware/virtual-fs';
+import { BlockDiagramModel } from '../src/diagram-models/block-diagram-model';
+import { DiagramBlock } from '../src/diagram-models/diagram-block';
+import { DiagramClusterConstant } from '../src/diagram-models/diagram-cluster-constant';
+import { DiagramFrontPanelTerminal } from '../src/diagram-models/diagram-front-panel-terminal';
+import { DiagramLabel } from '../src/diagram-models/diagram-label';
+import { DiagramObject, DiagramObjectGroup } from '../src/diagram-models/diagram-object';
+import { DiagramScalarConstant } from '../src/diagram-models/diagram-scalar-constant';
+import { DiagramStructureBlock } from '../src/diagram-models/diagram-structure-block';
+import { DiagramSvgRenderer } from '../src/diagram-renderer/diagram-svg-renderer';
+import { ViBlockDiagram } from '../src/vi-block-diagram';
+import { ViFile } from '../src/vi-file';
+import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
+
+const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
+
+/** Returns the root diagram model and all nested frame models. */
+function getDiagramModels(model: BlockDiagramModel): BlockDiagramModel[] {
+  return [
+    model,
+    ...model.subDiagrams.flatMap((subDiagram) =>
+      subDiagram.frames.flatMap(getDiagramModels),
+    ),
+  ];
+}
+
+/** Returns the render category for a modeled diagram object. */
+function getObjectKind(object: DiagramObject): string | null {
+  if (object instanceof DiagramBlock) return 'block';
+  if (object instanceof DiagramClusterConstant) return 'cluster-constant';
+  if (object instanceof DiagramScalarConstant) return 'scalar-constant';
+  if (object instanceof DiagramFrontPanelTerminal) return 'front-panel-terminal';
+  if (object instanceof DiagramLabel) return 'label';
+  return null;
+}
+
+/** Collects renderable objects from a diagram and its nested frames. */
+function getRenderedObjects(model: BlockDiagramModel): DiagramObject[] {
+  const objects: DiagramObject[] = [];
+  const visitObject = (object: DiagramObject): void => {
+    if (getObjectKind(object) != null) {
+      objects.push(object);
+    }
+    if (object instanceof DiagramStructureBlock) {
+      for (const frame of object.subDiagram.frames) {
+        visitModel(frame);
+      }
+    }
+    for (const child of object.children) {
+      visitObject(child);
+    }
+  };
+  const visitModel = (diagramModel: BlockDiagramModel): void => {
+    for (const object of diagramModel.objects) {
+      visitObject(object);
+    }
+  };
+  visitModel(model);
+  return objects;
+}
+
+describe('diagram render order', () => {
+  it('retains heap element order and accounts for every list entry', () => {
+    const vi = new ViFile(new BufferedFile(new Uint8Array(readFileSync(fixturePath)), fixturePath));
+    const heapTree = new ViBlockDiagram(vi).tree;
+    const model = BlockDiagramModel.fromHeapTree(heapTree, vi.getDFDS());
+    if (model == null) {
+      throw new Error('Could not find block diagram in the render-order fixture');
+    }
+
+    const zPlaneList = model.node.findChildByTagName('zPlaneList');
+    const sourceElements = zPlaneList?.children ?? [];
+    const sourceIndexesByUid = new Map(sourceElements.flatMap((node, index) => {
+      const uid = node.getUid();
+      return uid == null ? [] : [[uid, index] as const];
+    }));
+    const rootIndexes = model.objects.map(({ sourceNode }) => {
+      const sourceIndex = sourceIndexesByUid.get(sourceNode.getUid() ?? -1);
+      if (sourceIndex == null) {
+        throw new Error('Diagram object does not reference a diagram list entry');
+      }
+      return sourceIndex;
+    });
+    const frontPanelTerminalUids = new Set(
+      model.frontPanelTerminals.map(({ sourceNode }) => sourceNode.getUid()),
+    );
+    const signalCount = model.node.findChildByTagName('signalList')?.children.filter(
+      (signal) => signal instanceof HeapNodeBasicClass && signal.matchesClassName('signal'),
+    ).length ?? 0;
+    const inScopeObjects = model.objects.flatMap((object) => [...object.walk()]);
+
+    const renderableObjects = getRenderedObjects(model);
+
+    expect(renderableObjects.length).toBeGreaterThan(0);
+    expect(new Set(renderableObjects.map((object) => getObjectKind(object))).size).toBeGreaterThan(1);
+    expect(model.frontPanelTerminals.length).toBeGreaterThan(0);
+    expect(model.objects.filter((object) => object instanceof DiagramClusterConstant)).toHaveLength(2);
+    expect(model.objects.filter(
+      (object) => object instanceof DiagramScalarConstant && object.kind === 'string',
+    )).toHaveLength(1);
+    expect(sourceElements.some((entry) =>
+      entry instanceof HeapNodeBasicClass
+      && entry.className == null
+      && entry.getUid() != null
+      && frontPanelTerminalUids.has(entry.getUid()),
+    )).toBe(true);
+    expect(model.wires).toHaveLength(signalCount);
+    expect(model.subDiagrams.length).toBeGreaterThan(0);
+    expect(model.blocks.filter((block) => block.className === 'mux')).toHaveLength(2);
+    expect(model.subDiagrams.every((subDiagram) => subDiagram instanceof DiagramObject)).toBe(true);
+    expect(model.objects).toHaveLength(sourceElements.length);
+    expect(model.objects.every(({ sourceNode }) => sourceNode instanceof HeapNodeBasicClass)).toBe(true);
+    expect(model.blocks).toEqual(inScopeObjects.filter((object) => object instanceof DiagramBlock));
+    expect(model.labels).toEqual(inScopeObjects.filter((object) => object instanceof DiagramLabel));
+    expect(model.subDiagrams).toEqual(
+      model.blocks
+        .filter((block): block is DiagramStructureBlock => block instanceof DiagramStructureBlock)
+        .map((block) => block.subDiagram),
+    );
+    expect(model.unmodeledElements).toEqual(
+      model.objects
+        .filter((object) => object instanceof DiagramObjectGroup && object.children.length === 0)
+        .map(({ sourceNode }) => sourceNode),
+    );
+    expect(rootIndexes).toEqual([...rootIndexes].sort((left, right) => left - right));
+
+    const svg = DiagramSvgRenderer.renderModel(model);
+    const allDiagramModels = getDiagramModels(model);
+    expect(svg.match(/data-unmodeled="true"/g)?.length ?? 0).toBe(
+      allDiagramModels.reduce((count, diagramModel) => count + diagramModel.unmodeledElements.length, 0),
+    );
+    let searchOffset = 0;
+    for (const object of renderableObjects) {
+      const kind = getObjectKind(object);
+      if (kind == null) {
+        continue;
+      }
+      const marker = `<g class="diagram-element ${kind}">`;
+      const markerIndex = svg.indexOf(marker, searchOffset);
+      expect(markerIndex).toBeGreaterThanOrEqual(searchOffset);
+      searchOffset = markerIndex + marker.length;
+    }
+  });
+});

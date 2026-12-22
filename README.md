@@ -22,8 +22,7 @@ npm install @tomsoftware/vi-lib
 
 ```ts
 import { ViFile } from '@tomsoftware/vi-lib'
-import { Logger } from '@tomsoftware/vi-lib/logger'
-import { VirtualFile } from '@tomsoftware/vi-lib/virtual-fs'
+import { Logger, VirtualFile } from '@tomsoftware/vi-lib'
 ```
 
 The logger and virtual file system are included; you do not need to install them
@@ -81,9 +80,7 @@ any additional runtime dependencies.
 Consumers can import from:
 
 ```ts
-import { ViFile } from '@tomsoftware/vi-lib'
-import { Logger } from '@tomsoftware/vi-lib/logger'
-import { VirtualFile } from '@tomsoftware/vi-lib/virtual-fs'
+import { ViFile, Logger, VirtualFile } from '@tomsoftware/vi-lib'
 ```
 
 The GitHub Actions workflow uploads the package directory as the
@@ -97,10 +94,6 @@ The separate `Build example web UI` workflow builds the Vue app starting at
 `src/main.ts` (which mounts `src/app.vue`) and uploads the static site as the
 `vi-explorer-web-ui` artifact.
 
-The package build may include a `http-file-provider-*.js` file at its root.
-Vite emits this shared chunk because both the main entry point and the
-`virtual-fs` entry point use the HTTP file provider; it is part of the package,
-not an additional dependency or public entry point.
 
 -----
 ## Disclaimer

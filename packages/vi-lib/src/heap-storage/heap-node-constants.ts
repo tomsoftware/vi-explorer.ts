@@ -1,474 +1,461 @@
 
-export class HeapNodeConstants {
-  private static objectTypeNames: { [key: number]: string } = {
-    '-7': 'SL__rootObject',
-    '-6': 'SL__arrayElement',
-    '-5': 'SL__array',
-    '-4': 'SL__reference',
-    '-3': 'SL__object',
-  
+export enum HeapObjectType {
+  SL__rootObject = -7,
+  SL__arrayElement = -6,
+  SL__array = -5,
+  SL__reference = -4,
+  SL__object = -3,
+  ImageResID = 0,
+  activeDiag = 1,
+  activeMarker = 2,
+  activePlot = 3,
+  activeThumb = 4,
+  activeXScale = 5,
+  activeYScale = 6,
+  alarmName = 7,
+  bary = 8,
+  bgColor = 9,
+  bindings = 10,
+  blinkList = 11,
+  borderColor = 12,
+  botOrRight = 13,
+  bounds = 14,
+  buf = 15,
+  callOffset = 16,
+  callType = 17,
+  callee = 18,
+  caller = 19,
+  callerGlyphBounds = 20,
+  caseSelDCO = 21,
+  cboxDsOffset = 22,
+  cboxTdOffset = 23,
+  cbrIcon = 24,
+  cinPath = 25,
+  className = 26,
+  clumpNum = 27,
+  cnst = 28,
+  code = 29,
+  color = 30,
+  colorDSO = 31,
+  colorTDO = 32,
+  cols = 33,
+  commentMode = 34,
+  companionDiag = 35,
+  conId = 36,
+  conNum = 37,
+  conPane = 38,
+  confState = 39,
+  configNode = 40,
+  connectorTM = 41,
+  cons = 42,
+  contRect = 43,
+  ctlDataObj = 44,
+  dBounds = 45,
+  dIdx = 46,
+  dataNodeList = 47,
+  dco = 48,
+  dcoAgg = 49,
+  dcoFiller = 50,
+  dcoList = 51,
+  ddo = 52,
+  ddoIndex = 53,
+  ddoList = 54,
+  ddoListList = 55,
+  defaultDiag = 56,
+  delDCO = 57,
+  depth = 58,
+  description = 59,
+  diagDefined = 60,
+  diagFiller1 = 61,
+  diagFiller2 = 62,
+  diagramList = 63,
+  docBounds = 64,
+  dsOffset = 65,
+  dsw = 66,
+  dynBounds = 67,
+  dynLink = 68,
+  eOracleIdx = 69,
+  ePtrOff = 70,
+  eSizeOff = 71,
+  eltDCO = 72,
+  embedToken = 73,
+  errCode = 74,
+  errIn = 75,
+  errOfst = 76,
+  errOut = 77,
+  eventObj_unused = 78,
+  fName = 79,
+  fgColor = 80,
+  filler = 81,
+  filterNodeList = 82,
+  firstNodeIdx = 83,
+  focusRow = 84,
+  format = 85,
+  formula = 86,
+  frontRow = 87,
+  funcTD = 88,
+  graphCursor = 89,
+  graphType = 90,
+  growAreaBounds = 91,
+  growObj = 92,
+  growTermsList = 93,
+  growViewObj = 94,
+  hFlags = 95,
+  hGrowNodeList = 96,
+  hSEnd = 97,
+  hSStart = 98,
+  headerImage = 99,
+  hierarchyColor = 100,
+  histDSOffset = 101,
+  histTD = 102,
+  histTDOffset = 103,
+  hoodBounds = 104,
+  hotPoint = 105,
+  howGrow = 106,
+  i = 107,
+  iconBounds = 108,
+  id = 109,
+  image = 110,
+  inArrDCO = 111,
+  inVILib = 112,
+  index = 113,
+  indexPosCol = 114,
+  indexPosRow = 115,
+  indexing = 116,
+  innerLpTunDCO = 117,
+  innerR = 118,
+  innerSeq = 119,
+  inplace = 120,
+  instance = 121,
+  instanceSelector = 122,
+  instrStyle = 123,
+  intermediateList = 124,
+  invokeFlags = 125,
+  keyMappingList = 126,
+  label = 127,
+  lastSignalKind = 128,
+  legendLbl = 129,
+  lenDCO = 130,
+  lengthDCOList = 131,
+  level = 132,
+  libPath = 133,
+  listFlags = 134,
+  listboxFlags = 135,
+  loopEndDCO = 136,
+  loopIndexDCO = 137,
+  loopTimingDCO = 138,
+  lpTunDCO = 139,
+  lsrDCOList = 140,
+  mJasterWizard = 141,
+  mask = 142,
+  master_unused = 143,
+  masterPart = 144,
+  mate = 145,
+  maxPaneSize = 146,
+  maxPanelSize = 147,
+  mclFlags = 148,
+  menuInstanceUsed = 149,
+  methCode = 150,
+  methName = 151,
+  minPaneSize = 152,
+  minPanelSize = 153,
+  nChunks = 154,
+  nConnections = 155,
+  nDims = 156,
+  nInputs = 157,
+  nLabels = 158,
+  nMajDivs = 159,
+  nRC = 160,
+  nVisItems = 161,
+  nmxFiller = 162,
+  nodeInfo = 163,
+  nodeList = 164,
+  nodeName = 165,
+  numFrozenCols = 166,
+  numFrozenRows = 167,
+  numRows = 168,
+  numSubVIs = 169,
+  oMId = 170,
+  oRC = 171,
+  objFlags = 172,
+  omidDSOffset = 173,
+  omidTDOffset = 174,
+  omidTypeDesc = 175,
+  orderList = 176,
+  origin = 177,
+  otherSide = 178,
+  outerR = 179,
+  outputDCO = 180,
+  outputNode = 181,
+  ownerSignal = 182,
+  pBounds = 183,
+  pMap = 184,
+  pMapOfst = 185,
+  pageList = 186,
+  paneFlags = 187,
+  paneHierarchy = 188,
+  paramIdx = 189,
+  paramTableOffset = 190,
+  parmIndex = 191,
+  partID = 192,
+  partOrder = 193,
+  partsList = 194,
+  pattern = 195,
+  pctTransparent = 196,
+  permDCOList = 197,
+  permutation = 198,
+  pixmap = 199,
+  pos = 200,
+  preferredInstIndex = 201,
+  primIndex = 202,
+  primResID = 203,
+  priv = 204,
+  privDataList = 205,
+  propList = 206,
+  refList = 207,
+  resetJumpLabel = 208,
+  revisionInfoCreator = 209,
+  revisionInfoTlkitID = 210,
+  revisionInfoTlkitVersion = 211,
+  ringDsOffset = 212,
+  ringTdOffset = 213,
+  root = 214,
+  rowHeight = 215,
+  rsrDCO = 216,
+  rsrcID = 217,
+  rtPopupData = 218,
+  rtPopupString = 219,
+  rtPopupVersion = 220,
+  rtdsoff = 221,
+  savedState = 222,
+  screenRes = 223,
+  scriptName = 224,
+  sdllName = 225,
+  selLabData = 226,
+  selString = 227,
+  selectionColor = 228,
+  seqLocDCOList = 229,
+  sequenceList = 230,
+  shortCount = 231,
+  signalIndex = 232,
+  signalList = 233,
+  simDiagFlags = 234,
+  simparam = 235,
+  simtype = 236,
+  simulationDiag = 237,
+  sizeRect = 238,
+  slaveList_unused = 239,
+  slocFiller = 240,
+  snFiller = 241,
+  splitterFlags = 242,
+  srDCOList = 243,
+  srcDCO = 244,
+  stamp = 245,
+  state = 246,
+  stateTD = 247,
+  streamData = 248,
+  strings = 249,
+  structColor = 250,
+  subPanelFlags = 251,
+  subVIGlyphBounds = 252,
+  symmetry = 253,
+  tInset = 254,
+  tabWidth = 255,
+  table = 256,
+  tableFlags = 257,
+  tagDevice = 258,
+  tagDisplayFilter = 259,
+  tagSubTypeClass = 260,
+  tagType = 261,
+  tagTypeClass = 262,
+  tblOffset = 263,
+  tdOffset = 264,
+  termBMPs = 265,
+  termBounds = 266,
+  termHotPoint = 267,
+  termList = 268,
+  textDivider = 269,
+  textRec = 270,
+  threadInfo = 271,
+  timeDataNodeDMux = 272,
+  timeDataNodeMux = 273,
+  timeLoop = 274,
+  timeOutDCO = 275,
+  tool = 276,
+  topOrLeft = 277,
+  treeFlags = 278,
+  tsH = 279,
+  tunnelList = 280,
+  type = 281,
+  typeCode = 282,
+  typeDesc = 283,
+  userDiagram = 284,
+  vTblPtr = 285,
+  varTypeDesc = 286,
+  vblName = 287,
+  version = 288,
+  viPath = 289,
+  viState = 290,
+  visClust = 291,
+  width = 292,
+  winFlags = 293,
+  wireGlyphID = 294,
+  wireID = 295,
+  wireTable = 296,
+  wizData = 297,
+  wizDataH = 298,
+  wizDataID = 299,
+  wizID = 300,
+  wizVersion = 301,
+  xflags = 302,
+  zPlaneList = 303,
+  zPlaneListList = 304,
+  zoom = 305,
+  srcDCO1 = 306,
+  srcDCO2 = 307,
+  srcDCO3 = 308,
+  srcDCO4 = 309,
+  cRectAbove = 310,
+  cRectBelow = 311,
+  variantIndex = 312,
+  termListLength = 313,
+  refListLength = 314,
+  hGrowNodeListLength = 315,
+  dataTypeDesc = 316,
+  hair = 317,
+  displayName = 318,
+  selLabFlags = 319,
+  lastSelRow = 320,
+  lastSelCol = 321,
+  scrollPosV = 322,
+  scrollPosH = 323,
+  totalBounds = 324,
+  srcRect = 325,
+  labelPosRow = 326,
+  labelPosCol = 327,
+  simparamOut = 328,
+  innerMate = 329,
+  outerMate = 330,
+  flatSeq = 331,
+  timeSeq = 332,
+  slaveMods = 333,
+  slaveOwner = 334,
+  simConfigNode = 335,
+  simOutputNode = 336,
+  glyphs = 337,
+  pUseStoredSize = 338,
+  pUseStoredPos = 339,
+  pRuntimeType = 340,
+  pRuntimeTop = 341,
+  pRuntimeLeft = 342,
+  pRuntimeWidth = 343,
+  pRuntimeHeight = 344,
+  pRuntimeMonitor = 345,
+  libVersion = 346,
+  ratio = 347,
+  annexDDOFlag = 348,
+  xCtlState = 349,
+  wizList = 350,
+  lockedObjectList = 351,
+  lockedSignalList = 352,
+  masterStateEnum = 353,
+  _Quit_StateEnum = 354,
+  stopCodeEnum = 355,
+  stateLoop = 356,
+  stateCase = 357,
+  stateCaseOutputTunnel = 358,
+  stateList = 359,
+  isSubVICall = 360,
+  name = 361,
+  transitionEnum = 362,
+  transitionCase = 363,
+  transCaseOutputTunnel = 364,
+  transitionList = 365,
+  stateBounds = 366,
+  terminal = 367,
+  stateConst = 368,
+  exitAngle = 369,
+  entranceAngle = 370,
+  stiffness = 371,
+  labelPos = 372,
+  pinCorner = 373,
+  currentlyScripting = 374,
+  textNodeLabel = 375,
+  heapFlags = 376,
+  refreshFilter = 377,
+  plugInData = 378,
+  xTunDDO = 379,
+  gridFlags = 380,
+  headerFiles = 381,
+  sceneView = 382,
+  lastAutoScale = 383,
+  autoScaleDelay = 384,
+  reserveCB = 385,
+  unreserveCB = 386,
+  abortCB = 387,
+  paramInfo = 388,
+  extFuncFlags = 389,
+  tMI = 390,
+  lineNumbers = 391,
+  fPath = 392,
+  mDate = 393,
+  errHandle = 394,
+  xTunnelDir = 395,
+  sCFlag = 396,
+  sCStNGuid = 397,
+  sCDiagSubType = 398,
+  sCDiagFlag = 399,
+  isLoopCaseTransition = 400,
+  selectorXNode = 401,
+  iFeedbackLoop = 402,
+  cellPosRow = 403,
+  cellPosCol = 404,
+  font = 405,
+  mode = 406,
+  height = 407,
+  glyphIndex = 408,
+  flags = 409,
+  attributeList = 410,
+  qtWidget = 411,
+  fLoopCondTerm = 412,
+  isInterface = 413,
+  loopLimitDCO = 414,
+  loopTestDCO = 415,
+  overrideType = 416,
+  maxWordLength = 417,
+  override = 418,
+  overflow = 419,
+  quantize = 420,
+  tunOrdList = 421,
+  sceneGLContext = 422,
+  poserList = 423,
+  decomposer = 424,
+  recomposer = 425,
+  arrayDCO = 426,
+  variantDCO = 427,
+  valueDCO = 428,
+  typeDCO = 429,
+  inputDataDCO = 430,
+  outputDataDCO = 431,
+  poser = 432,
+  dataValRefDCO = 433,
+  write = 434,
+  showTimestamp = 435,
+  name4 = 436,
+  privDataDSO = 437,
+  privDataTMI = 438,
+  disabledList = 439,
+  tunnelLink = 451,
+  activeBus = 452,
+  terminal_ID = 453,
+  implementingNode = 454,
+  fboxlineList = 455,
+  compressedWireTable = 456,
+  sharedCloneAllocationFlags = 457,
+  initOrderIndex = 458,
+}
 
-    1: 'activeDiag', // 0
-    2: 'activeMarker', // 1
-    3: 'activePlot', // 2
-    4: 'activeThumb', // 3
-    5: 'activeXScale', // 4
-    6: 'activeYScale', // 5
-    7: 'alarmName', // 6
-    8: 'bary', // 7
-    9: 'bgColor', // 8
-    10: 'bindings', // 9
-    11: 'blinkList', // 10
-    12: 'borderColor', // 11
-    13: 'botOrRight', // 12
-    14: 'bounds', // 13
-    15: 'buf', // 14
-    16: 'callOffset', // 15
-    17: 'callType', // 16
-    18: 'callee', // 17
-    19: 'caller', // 18
-    20: 'callerGlyphBounds', // 19
-    21: 'caseSelDCO', // 20
-    22: 'cboxDsOffset', // 21
-    23: 'cboxTdOffset', // 22
-    24: 'cbrIcon', // 23
-    25: 'cinPath', // 24
-    26: 'className', // 25
-    27: 'clumpNum', // 26
-    28: 'cnst', // 27
-    29: 'code', // 28
-    30: 'color', // 29
-    31: 'colorDSO', // 30
-    32: 'colorTDO', // 31
-    33: 'cols', // 32
-    34: 'commentMode', // 33
-    35: 'companionDiag', // 34
-    36: 'conId', // 35
-    37: 'conNum', // 36
-    38: 'conPane', // 37
-    39: 'confState', // 38
-    40: 'configNode', // 39
-    41: 'connectorTM', // 40
-    42: 'cons', // 41
-    43: 'contRect', // 42
-    44: 'ctlDataObj', // 43
-    45: 'dBounds', // 44
-    46: 'dIdx', // 45
-    47: 'dataNodeList', // 46
-    48: 'dco', // 47
-    49: 'dcoAgg', // 48
-    50: 'dcoFiller', // 49
-    51: 'dcoList', // 50
-    52: 'ddo', // 51
-    53: 'ddoIndex', // 52
-    54: 'ddoList', // 53
-    55: 'ddoListList', // 54
-    56: 'defaultDiag', // 55
-    57: 'delDCO', // 56
-    58: 'depth', // 57
-    59: 'description', // 58
-    60: 'diagDefined', // 59
-    61: 'diagFiller1', // 60
-    62: 'diagFiller2', // 61
-    63: 'diagramList', // 62
-    64: 'docBounds', // 63
-    65: 'dsOffset', // 64
-    66: 'dsw', // 65
-    67: 'dynBounds', // 66
-    68: 'dynLink', // 67
-    69: 'eOracleIdx', // 68
-    70: 'ePtrOff', // 69
-    71: 'eSizeOff', // 70
-    72: 'eltDCO', // 71
-    73: 'embedToken', // 72
-    74: 'errCode', // 73
-    75: 'errIn', // 74
-    76: 'errOfst', // 75
-    77: 'errOut', // 76
-    78: 'eventObj_unused', // 77
-    79: 'fName', // 78
-    80: 'fgColor', // 79
-    81: 'filler', // 80
-    82: 'filterNodeList', // 81
-    83: 'firstNodeIdx', // 82
-    84: 'focusRow', // 83
-    85: 'format', // 84
-    86: 'formula', // 85
-    87: 'frontRow', // 86
-    88: 'funcTD', // 87
-    89: 'graphCursor', // 88
-    90: 'graphType', // 89
-    91: 'growAreaBounds', // 90
-    92: 'growObj', // 91
-    93: 'growTermsList', // 92
-    94: 'growViewObj', // 93
-    95: 'hFlags', // 94
-    96: 'hGrowNodeList', // 95
-    97: 'hSEnd', // 96
-    98: 'hSStart', // 97
-    99: 'headerImage', // 98
-    100: 'hierarchyColor', // 99
-    101: 'histDSOffset', // 100
-    102: 'histTD', // 101
-    103: 'histTDOffset', // 102
-    104: 'hoodBounds', // 103
-    105: 'hotPoint', // 104
-    106: 'howGrow', // 105
-    107: 'i', // 106
-    108: 'iconBounds', // 107
-    109: 'id', // 108
-    110: 'image', // 109
-    111: 'inArrDCO', // 110
-    112: 'inVILib', // 111
-    113: 'index', // 112
-    114: 'indexPosCol', // 113
-    115: 'indexPosRow', // 114
-    116: 'indexing', // 115
-    117: 'innerLpTunDCO', // 116
-    118: 'innerR', // 117
-    119: 'innerSeq', // 118
-    120: 'inplace', // 119
-    121: 'instance', // 120
-    122: 'instanceSelector', // 121
-    123: 'instrStyle', // 122
-    124: 'intermediateList', // 123
-    125: 'invokeFlags', // 124
-    126: 'keyMappingList', // 125
-    127: 'label', // 126
-    128: 'lastSignalKind', // 127
-    129: 'legendLbl', // 128
-    130: 'lenDCO', // 129
-    131: 'lengthDCOList', // 130
-    132: 'level', // 131
-    133: 'libPath', // 132
-    134: 'listFlags', // 133
-    135: 'listboxFlags', // 134
-    136: 'loopEndDCO', // 135
-    137: 'loopIndexDCO', // 136
-    138: 'loopTimingDCO', // 137
-    139: 'lpTunDCO', // 138
-    140: 'lsrDCOList', // 139
-    141: 'mJasterWizard', // 140
-    142: 'mask', // 141
-    143: 'master_unused', // 142
-    144: 'masterPart', // 143
-    145: 'mate', // 144
-    146: 'maxPaneSize', // 145
-    147: 'maxPanelSize', // 146
-    148: 'mclFlags', // 147
-    149: 'menuInstanceUsed', // 148
-    150: 'methCode', // 149
-    151: 'methName', // 150
-    152: 'minPaneSize', // 151
-    153: 'minPanelSize', // 152
-    154: 'nChunks', // 153
-    155: 'nConnections', // 154
-    156: 'nDims', // 155
-    157: 'nInputs', // 156
-    158: 'nLabels', // 157
-    159: 'nMajDivs', // 158
-    160: 'nRC', // 159
-    161: 'nVisItems', // 160
-    162: 'nmxFiller', // 161
-    163: 'nodeInfo', // 162
-    164: 'nodeList', // 163
-    165: 'nodeName', // 164
-    166: 'numFrozenCols', // 165
-    167: 'numFrozenRows', // 166
-    168: 'numRows', // 167
-    169: 'numSubVIs', // 168
-    170: 'oMId', // 169
-    171: 'oRC', // 170
-    172: 'objFlags', // 171
-    173: 'omidDSOffset', // 172
-    174: 'omidTDOffset', // 173
-    175: 'omidTypeDesc', // 174
-    176: 'orderList', // 175
-    177: 'origin', // 176
-    178: 'otherSide', // 177
-    179: 'outerR', // 178
-    180: 'outputDCO', // 179
-    181: 'outputNode', // 180
-    182: 'ownerSignal', // 181
-    183: 'pBounds', // 182
-    184: 'pMap', // 183
-    185: 'pMapOfst', // 184
-    186: 'pageList', // 185
-    187: 'paneFlags', // 186
-    188: 'paneHierarchy', // 187
-    189: 'paramIdx', // 188
-    190: 'paramTableOffset', // 189
-    191: 'parmIndex', // 190
-    192: 'partID', // 191
-    193: 'partOrder', // 192
-    194: 'partsList', // 193
-    195: 'pattern', // 194
-    196: 'pctTransparent', // 195
-    197: 'permDCOList', // 196
-    198: 'permutation', // 197
-    199: 'pixmap', // 198
-    200: 'pos', // 199
-    201: 'preferredInstIndex', // 200
-    202: 'primIndex', // 201
-    203: 'primResID', // 202
-    204: 'priv', // 203
-    205: 'privDataList', // 204
-    206: 'propList', // 205
-    207: 'refList', // 206
-    208: 'resetJumpLabel', // 207
-    209: 'revisionInfoCreator', // 208
-    210: 'revisionInfoTlkitID', // 209
-    211: 'revisionInfoTlkitVersion', // 210
-    212: 'ringDsOffset', // 211
-    213: 'ringTdOffset', // 212
-    214: 'root', // 213
-    215: 'rowHeight', // 214
-    216: 'rsrDCO', // 215
-    217: 'rsrcID', // 216
-    218: 'rtPopupData', // 217
-    219: 'rtPopupString', // 218
-    220: 'rtPopupVersion', // 219
-    221: 'rtdsoff', // 220
-    222: 'savedState', // 221
-    223: 'screenRes', // 222
-    224: 'scriptName', // 223
-    225: 'sdllName', // 224
-    226: 'selLabData', // 225
-    227: 'selString', // 226
-    228: 'selectionColor', // 227
-    229: 'seqLocDCOList', // 228
-    230: 'sequenceList', // 229
-    231: 'shortCount', // 230
-    232: 'signalIndex', // 231
-    233: 'signalList', // 232
-    234: 'simDiagFlags', // 233
-    235: 'simparam', // 234
-    236: 'simtype', // 235
-    237: 'simulationDiag', // 236
-    238: 'sizeRect', // 237
-    239: 'slaveList_unused', // 238
-    240: 'slocFiller', // 239
-    241: 'snFiller', // 240
-    242: 'splitterFlags', // 241
-    243: 'srDCOList', // 242
-    244: 'srcDCO', // 243
-    245: 'stamp', // 244
-    246: 'state', // 245
-    247: 'stateTD', // 246
-    248: 'streamData', // 247
-    249: 'strings', // 248
-    250: 'structColor', // 249
-    251: 'subPanelFlags', // 250
-    252: 'subVIGlyphBounds', // 251
-    253: 'symmetry', // 252
-    254: 'tInset', // 253
-    255: 'tabWidth', // 254
-    256: 'table', // 255
-    257: 'tableFlags', // 256
-    258: 'tagDevice', // 257
-    259: 'tagDisplayFilter', // 258
-    260: 'tagSubTypeClass', // 259
-    261: 'tagType', // 260
-    262: 'tagTypeClass', // 261
-    263: 'tblOffset', // 262
-    264: 'tdOffset', // 263
-    265: 'termBMPs', // 264
-    266: 'termBounds', // 265
-    267: 'termHotPoint', // 266
-    268: 'termList', // 267
-    269: 'textDivider', // 268
-    270: 'textRec', // 269
-    271: 'threadInfo', // 270
-    272: 'timeDataNodeDMux', // 271
-    273: 'timeDataNodeMux', // 272
-    274: 'timeLoop', // 273
-    275: 'timeOutDCO', // 274
-    276: 'tool', // 275
-    277: 'topOrLeft', // 276
-    278: 'treeFlags', // 277
-    279: 'tsH', // 278
-    280: 'tunnelList', // 279
-    281: 'type', // 280
-    282: 'typeCode', // 281
-    283: 'typeDesc', // 282
-    284: 'userDiagram', // 283
-    285: 'vTblPtr', // 284
-    286: 'varTypeDesc', // 285
-    287: 'vblName', // 286
-    288: 'version', // 287
-    289: 'viPath', // 288
-    290: 'viState', // 289
-    291: 'visClust', // 290
-    292: 'width', // 291
-    293: 'winFlags', // 292
-    294: 'wireGlyphID', // 293
-    295: 'wireID', // 294
-    296: 'wireTable', // 295
-    297: 'wizData', // 296
-    298: 'wizDataH', // 297
-    299: 'wizDataID', // 298
-    300: 'wizID', // 299
-    301: 'wizVersion', // 300
-    302: 'xflags', // 301
-    303: 'zPlaneList', // 302
-    304: 'zPlaneListList', // 303
-    305: 'zoom', // 304
-    306: 'srcDCO1', // 305
-    307: 'srcDCO2', // 306
-    308: 'srcDCO3', // 307
-    309: 'srcDCO4', // 308
-    310: 'cRectAbove', // 309
-    311: 'cRectBelow', // 310
-    312: 'variantIndex', // 311
-    313: 'termListLength', // 312
-    314: 'refListLength', // 313
-    315: 'hGrowNodeListLength', // 314
-    316: 'dataTypeDesc', // 315
-    317: 'hair', // 316
-    318: 'displayName', // 317
-    319: 'selLabFlags', // 318
-    320: 'lastSelRow', // 319
-    321: 'lastSelCol', // 320
-    322: 'scrollPosV', // 321
-    323: 'scrollPosH', // 322
-    324: 'totalBounds', // 323
-    325: 'srcRect', // 324
-    326: 'labelPosRow', // 325
-    327: 'labelPosCol', // 326
-    328: 'simparamOut', // 327
-    329: 'innerMate', // 328
-    330: 'outerMate', // 329
-    331: 'flatSeq', // 330
-    332: 'timeSeq', // 331
-    333: 'slaveMods', // 332
-    334: 'slaveOwner', // 333
-    335: 'simConfigNode', // 334
-    336: 'simOutputNode', // 335
-    337: 'glyphs', // 336
-    338: 'pUseStoredSize', // 337
-    339: 'pUseStoredPos', // 338
-    340: 'pRuntimeType', // 339
-    341: 'pRuntimeTop', // 340
-    342: 'pRuntimeLeft', // 341
-    343: 'pRuntimeWidth', // 342
-    344: 'pRuntimeHeight', // 343
-    345: 'pRuntimeMonitor', // 344
-    346: 'libVersion', // 345
-    347: 'ratio', // 346
-    348: 'annexDDOFlag', // 347
-    349: 'xCtlState', // 348
-    350: 'wizList', // 349
-    351: 'lockedObjectList', // 350
-    352: 'lockedSignalList', // 351
-    353: 'masterStateEnum', // 352
-    354: '_Quit_StateEnum', // 353
-    355: 'stopCodeEnum', // 354
-    356: 'stateLoop', // 355
-    357: 'stateCase', // 356
-    358: 'stateCaseOutputTunnel', // 357
-    359: 'stateList', // 358
-    360: 'isSubVICall', // 359
-    361: 'name', // 360
-    362: 'transitionEnum', // 361
-    363: 'transitionCase', // 362
-    364: 'transCaseOutputTunnel', // 363
-    365: 'transitionList', // 364
-    366: 'stateBounds', // 365
-    367: 'terminal', // 366
-    368: 'stateConst', // 367
-    369: 'exitAngle', // 368
-    370: 'entranceAngle', // 369
-    371: 'stiffness', // 370
-    372: 'labelPos', // 371
-    373: 'pinCorner', // 372
-    374: 'currentlyScripting', // 373
-    375: 'textNodeLabel', // 374
-    376: 'heapFlags', // 375
-    377: 'refreshFilter', // 376
-    378: 'plugInData', // 377
-    379: 'xTunDDO', // 378
-    380: 'gridFlags', // 379
-    381: 'headerFiles', // 380
-    382: 'sceneView', // 381
-    383: 'lastAutoScale', // 382
-    384: 'autoScaleDelay', // 383
-    385: 'reserveCB', // 384
-    386: 'unreserveCB', // 385
-    387: 'abortCB', // 386
-    388: 'paramInfo', // 387
-    389: 'extFuncFlags', // 388
-    390: 'tMI', // 389
-    391: 'lineNumbers', // 390
-    392: 'fPath', // 391
-    393: 'mDate', // 392
-    394: 'errHandle', // 393
-    395: 'xTunnelDir', // 394
-    396: 'sCFlag', // 395
-    397: 'sCStNGuid', // 396
-    398: 'sCDiagSubType', // 397
-    399: 'sCDiagFlag', // 398
-    400: 'isLoopCaseTransition', // 399
-    401: 'selectorXNode', // 400
-    402: 'iFeedbackLoop', // 401
-    403: 'cellPosRow', // 402
-    404: 'cellPosCol', // 403
-    405: 'font', // 404
-    406: 'mode', // 405
-    407: 'height', // 406
-    408: 'glyphIndex', // 407
-    409: 'flags', // 408
-    410: 'attributeList', // 409
-    411: 'qtWidget', // 410
-    412: 'fLoopCondTerm', // 411
-    413: 'isInterface', // 412
-    414: 'loopLimitDCO', // 413
-    415: 'loopTestDCO', // 414
-    416: 'overrideType', // 415
-    417: 'maxWordLength', // 416
-    418: 'override', // 417
-    419: 'overflow', // 418
-    420: 'quantize', // 419
-    421: 'tunOrdList', // 420
-    422: 'sceneGLContext', // 421
-    423: 'poserList', // 422
-    424: 'decomposer', // 423
-    425: 'recomposer', // 424
-    426: 'arrayDCO', // 425
-    427: 'variantDCO', // 426
-    428: 'valueDCO', // 427
-    429: 'typeDCO', // 428
-    430: 'inputDataDCO', // 429
-    431: 'outputDataDCO', // 430
-    432: 'poser', // 431
-    433: 'dataValRefDCO', // 432
-    434: 'write', // 433
-    435: 'showTimestamp', // 434
-    436: 'name', // 435
-    437: 'privDataDSO', // 436
-    438: 'privDataTMI', // 437
-    439: 'disabledList', // 438
-    /*
-        422: 'multiSegPipeFlange1Size', //439
-        423: 'multiSegPipeFlange2Size', //440
-        424: 'multiSegPipeFlange1Depth', //441
-        425: 'multiSegPipeFlange2Depth', //442
-        426: 'multiSegPipeWidth', //443
-        427: 'staticState', //444
-        428: 'funcName', //445
-        429: 'mFilePath', //446
-        430: 'tagDLLPath', //447
-        430: 'recursiveFunc', //448
-        431: 'tagDLLName', //449
-        */
-    451: 'tunnelLink', // 450
-    452: 'activeBus', // 451
-    453: 'terminal ID', // 452
-    454: 'implementingNode', // 453
-    455: 'fboxlineList', // 454
-    456: 'compressedWireTable', // 455
-    457: 'sharedCloneAllocationFlags', // 456
-    458: 'initOrderIndex' // 457
-  };
+export class HeapNodeConstants {
 
   private static classTypeNames: { [key: number]: string } = {
     0: 'badProc',
@@ -784,11 +771,12 @@ export class HeapNodeConstants {
     351: 'FBoxLine',
     352: 'sceneGraphDisplayPart',
     353: 'fxpUnbundle',
-    354: 'fxpUnbundleDCO'
+    354: 'fxpUnbundleDCO',
+    600: 'Image'
   };
 
   public static getObjectNameById(id: number): string {
-    const objectName = this.objectTypeNames[id - 31];
+    const objectName = this.getObjectTypeName(id - 31);
     if (objectName == null) {
       return id.toString();
     }
@@ -797,7 +785,22 @@ export class HeapNodeConstants {
   }
 
   public static getFieldNameByTypeId(id: number): string {
-    return this.objectTypeNames[id] ?? id.toString();
+    return this.getObjectTypeName(id) ?? 'tag_' + id.toString();
+  }
+
+  private static getObjectTypeName(id: number): string | undefined {
+    const name = HeapObjectType[id];
+    if (name == null) {
+      return undefined;
+    }
+
+    if (id === 361 || id === 436) {
+      return 'name';
+    }
+    if (id === 453) {
+      return 'terminal ID';
+    }
+    return name;
   }
 
   public static getClassNameById(classId: number): string {

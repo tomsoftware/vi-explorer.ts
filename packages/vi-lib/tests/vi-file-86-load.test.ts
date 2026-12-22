@@ -24,6 +24,8 @@ describe('ViFile loading / basic properties - v 8.6', () => {
     expect(vi.fileName.asAscii).toBe('86_test-vi.vi');
 
     // check version
+    expect(vi.version.major).toBe(8);
+    expect(vi.version.minor).toBe(6);
     expect(vi.version.compareTo(8, 6)).toBe(0);
     expect(vi.version.compareTo(8, 7)).toBeLessThan(0);
     expect(vi.version.compareTo(8, 5)).toBeGreaterThan(0);

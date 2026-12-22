@@ -105,6 +105,9 @@ export class HeapContentWrapper {
     return value;
   }
 
+  public toString(): string {
+    return `(type: ${this.typeAsString}, length: ${this.length})`;
+  }
 
   /** returns the number of bytes this content uses in file */
   private static parseLength(contentDataType: HeapContentDataType, container: ViDataReader): number {
@@ -123,10 +126,5 @@ export class HeapContentWrapper {
       default:
         throw new RangeError(`Unsupported heap content data type ${contentDataType}`);
     }
-  }
-
-  /** just jumps over the bytes */
-  public ignore() {
-
   }
 }

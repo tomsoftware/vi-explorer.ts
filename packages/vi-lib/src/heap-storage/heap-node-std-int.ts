@@ -10,6 +10,10 @@ export class HeapNodeStdInt extends HeapNode {
 
   public value = 0;
 
+  protected override getXmlText(): string {
+    return String(this.value);
+  }
+
   public override parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void {
     if (!content.hasReader) {
       HeapNodeStdInt.logging.error('Unable to parse Int-Content - Content is empty!');

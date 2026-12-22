@@ -21,6 +21,8 @@ describe('ViFile loading / basic properties - version 14', () => {
     expect(vi).toBeInstanceOf(ViFile);
 
     // check version
+    expect(vi.version.major).toBe(14);
+    expect(vi.version.minor).toBe(0);
     expect(vi.version.compareTo(14, 0)).toBe(0);
     expect(vi.version.compareTo(14, 1)).toBeLessThan(0);
     expect(vi.version.compareTo(13, 9)).toBeGreaterThan(0);
