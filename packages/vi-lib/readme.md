@@ -2,13 +2,17 @@
 
 A TypeScript library for reading and parsing LabVIEW VI files. The package
 exports the VI reader, logger, and virtual file system through one public entry
-point.
+point. 
+
+The library aims to be compatible with all LabVIEW versions starting from 8.6 to now.
+
 
 ## Installation
 
 ```sh
 npm install @tomsoftware/vi-lib
 ```
+
 
 ## Usage
 
@@ -21,6 +25,7 @@ import {
 The logger and virtual file system are included in this package; separate
 `@tomsoftware/logger` or `@tomsoftware/virtual-fs` installations are not needed.
 Runtime dependencies are bundled with the package.
+
 
 ## Inspect a VI file with Node.js
 
@@ -60,11 +65,20 @@ Node reads the file into a `Uint8Array`; `BufferedFile` adapts those bytes to th
 library's `VirtualFile` interface. The displayed value is the stored password
 hash, not the original password.
 
+
+## Bug Reports and Issues
+
+If you encounter bugs, compatibility problems, or unexpected behavior, please report them via GitHub Issues.
+
+Feedback and contributions are welcome!
+
+
 ## Acknowledgements
 
-This project is based on my PHP-based *vi-explorer* and builds upon the work of
-*mefistotelis* and their [*pylabview*](https://github.com/mefistotelis/pylabview)
+This project is based on my PHP-based *vi-explorer* (php-version) and builds upon the 
+work of *mefistotelis* and their [*pylabview*](https://github.com/mefistotelis/pylabview)
 project.
+
 
 ## Disclaimer
 
