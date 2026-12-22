@@ -44,10 +44,31 @@ describe('HeapImporter', () => {
   });
 
   it('creates the same heap-node tree from both 8.6 VI fixtures', () => {
+
+    /** the offset of the nodes in the file differs between different types - so we remove it for comparison */
+    function removeOffset(obj: any): any {
+      if (Array.isArray(obj)) {
+        return obj.map(removeOffset);
+      }
+
+      if (obj !== null && typeof obj === 'object') {
+        const { offset, ...rest } = obj;
+
+        return Object.fromEntries(
+          Object.entries(rest).map(([key, value]) => [
+            key,
+            removeOffset(value),
+          ]),
+        );
+      }
+
+      return obj;
+    }
+
     const versionB = parseBlockDiagram(fixturePath2, HeapFileVersion.B);
     const versionC = parseBlockDiagram(fixturePath3, HeapFileVersion.C);
-    const treeB = JSON.parse(JSON.stringify(versionB.roots));
-    const treeC = JSON.parse(JSON.stringify(versionC.roots));
+    const treeB = removeOffset(versionB.roots);
+    const treeC = removeOffset(versionC.roots);
 
     expect(treeC).toEqual(treeB);
   });

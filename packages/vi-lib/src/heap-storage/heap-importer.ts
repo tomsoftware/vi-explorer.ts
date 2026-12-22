@@ -21,7 +21,7 @@ interface HeapReaders {
   dataReader: ViDataReader;
 }
 
-type HeapNodeConstructor = new (tagId: number, scopeInfo: number, offset: number) => HeapNode;
+type HeapNodeConstructor = new (tagId: number, offset: number) => HeapNode;
 type HeapNodeConstructorEntry = [HeapObjectType, HeapNodeConstructor];
 
 function nodeConstructorEntries(
@@ -199,7 +199,7 @@ export class HeapImporter {
         }
       }
 
-      const node = HeapImporter.createNode(tagId, scopeInfo, offset, parent, parents);
+      const node = HeapImporter.createNode(tagId, scopeInfo, offset);
       this.nodes.push(node);
 
       if (parent == null) {
@@ -211,7 +211,7 @@ export class HeapImporter {
 
       if (hasAttributes !== 0) {
         if (importerContext.isVersionC) {
-          node.parseAttributesC(container, data, importerContext);
+          node.parseAttributesC(container, data, scopeInfo, importerContext);
         }
         else {
           node.parseAttributesB(container);
@@ -232,20 +232,15 @@ export class HeapImporter {
     tagId: number,
     scopeInfo: number,
     offset: number,
-    parent: HeapNode | null,
-    parents: Map<HeapNode, HeapNode>,
   ): HeapNode {
-    if (tagId === HeapObjectType.buf && HeapImporter.parentClassName(parent, parents) === 'multiLabel') {
-      return new HeapNodePStrList(tagId, scopeInfo, offset);
-    }
 
     const constructor = NODE_CONSTRUCTORS.get(tagId as HeapObjectType);
     if (constructor != null) {
-      return new constructor(tagId, scopeInfo, offset);
+      return new constructor(tagId, offset);
     }
 
     // unknown tag
-    return new HeapNodeUnknown(tagId, scopeInfo, offset);
+    return new HeapNodeUnknown(tagId, offset);
   }
 
   private static parentClassName(node: HeapNode | null, parents: Map<HeapNode, HeapNode>): string | null {

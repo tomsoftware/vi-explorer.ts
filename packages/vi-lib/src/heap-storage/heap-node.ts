@@ -11,16 +11,14 @@ export type HeapNodeValue = number | bigint | string | Uint8Array | boolean | nu
 export abstract class HeapNode {
   public readonly tagId: number;
   public readonly tagName: string;
-  public readonly scopeInfo: number;
-  //public readonly offset: number;
+  public readonly offset: number;
   public readonly attributes = new Array<HeapAttribute>();
   public readonly children: HeapNode[] = [];
 
-  public constructor(tagId: number, scopeInfo: number, offset: number) {
+  public constructor(tagId: number, offset: number) {
     this.tagId = tagId;
     this.tagName = HeapNodeConstants.getFieldNameByTypeId(tagId);
-    this.scopeInfo = scopeInfo;
-    //this.offset = offset;
+    this.offset = offset;
   }
 
   public abstract parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void;
@@ -122,7 +120,7 @@ export abstract class HeapNode {
   }
 
   /** Parses attributes for version C VI files. */
-  public parseAttributesC(container: ViDataReader, data: ViDataReader, importerContext: HeapImporterContext): void {
+  public parseAttributesC(container: ViDataReader, data: ViDataReader, scopeInfo: number, importerContext: HeapImporterContext): void {
     const attributeCount = container.readVariableUInt124('heap.attributes.count');
 
     if (attributeCount > container.leftLength()) {
@@ -139,12 +137,12 @@ export abstract class HeapNode {
       }
       else if ((attributeId as number === -8)) {
         // type Id that just increments the value of the last ID
-        value = importerContext.getNextUuid(0, this.scopeInfo);
+        value = importerContext.getNextUuid(0, scopeInfo);
         attributeId = SL_SYSTEM_ATTRIB_TAGS.SL__uid;
       } else  if ((attributeId === SL_SYSTEM_ATTRIB_TAGS.SL__uid)) {
         // uid values are stored as deltas in the data stream, not in the container
         const dataValue = data.readVariableInt24('data.attribute.value@uid')
-        value = importerContext.getNextUuid(dataValue, this.scopeInfo);
+        value = importerContext.getNextUuid(dataValue, scopeInfo);
       }
       else {
         // all other attribute values are stored in the data stream
