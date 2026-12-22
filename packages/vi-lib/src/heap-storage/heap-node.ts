@@ -12,7 +12,7 @@ export abstract class HeapNode {
   public readonly tagId: number;
   public readonly tagName: string;
   public readonly scopeInfo: number;
-  public readonly offset: number;
+  //public readonly offset: number;
   public readonly attributes = new Array<HeapAttribute>();
   public readonly children: HeapNode[] = [];
 
@@ -20,7 +20,7 @@ export abstract class HeapNode {
     this.tagId = tagId;
     this.tagName = HeapNodeConstants.getFieldNameByTypeId(tagId);
     this.scopeInfo = scopeInfo;
-    this.offset = offset;
+    //this.offset = offset;
   }
 
   public abstract parseContent(content: HeapContentWrapper, data: ViDataReader, context: HeapImporterContext): void;

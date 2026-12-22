@@ -126,14 +126,14 @@ describe('HeapImporter', () => {
       throw new Error('Could not find foreground and background color nodes');
     }
 
-    expect(foreground.value).toEqual(new Uint8Array([1, 0, 0, 0]));
+    expect(foreground.value).toEqual(0x01000000);
     expect([foreground.R, foreground.G, foreground.B, foreground.A]).toEqual([0, 0, 0, 1]);
     expect(foreground.toHexColor).toBe('01000000');
-    expect(background.value).toEqual(new Uint8Array([0, 255, 255, 255]));
+    expect(background.value).toEqual(0x00FFFFFF);
     expect([background.R, background.G, background.B, background.A]).toEqual([255, 255, 255, 0]);
     expect(background.toHexColor).toBe('00FFFFFF');
-    expect(foreground?.toXml()).toBe('<fgColor>01000000</fgColor>');
-    expect(background?.toXml()).toBe('<bgColor>00FFFFFF</bgColor>');
+    expect(foreground?.toXml()).toBe('<fgColor>#01000000</fgColor>');
+    expect(background?.toXml()).toBe('<bgColor>#00FFFFFF</bgColor>');
   });
 
   it('parses the termBounds rectangle in the version C fixture', () => {

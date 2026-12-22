@@ -261,4 +261,3 @@ export class HeapImporter {
 
 }
 
-export { HeapFileVersion as FileVersion };
