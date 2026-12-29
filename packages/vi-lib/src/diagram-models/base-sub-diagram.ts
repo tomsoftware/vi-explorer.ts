@@ -1,10 +1,9 @@
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { HeapNodeRect } from '../heap-storage/heap-node-rect';
-import { DiagramWire } from './diagram-wire';
 import { DiagramObject } from './diagram-object';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
-import { Rectangle } from '../heap-storage/rectangle';
+import { Point } from '../heap-storage/point';
 
 export interface SubDiagramFrameEntry {
   readonly frameNode: HeapNodeBasicClass;
@@ -31,17 +30,13 @@ export abstract class BaseSubDiagram extends DiagramObject {
     context: DiagramObjectBuildContext,
     getAdditionalTerminalPositions: (
       frameNode: HeapNodeBasicClass,
-    ) => ReadonlyMap<number, Rectangle> = () => new Map(),
+    ) => ReadonlyMap<number, Point> = () => new Map(),
   ): BlockDiagramModel[] {
-
-    const ownerTerminalPositions = new Map<number, Rectangle>();
-    if (bounds != null) {
-      for (const [uid, point] of DiagramWire.getTerminalPositions([ownerNode])) {
-        ownerTerminalPositions.set(uid, {
-          x: point.x - bounds.left,
-          y: point.y - bounds.top,
-        });
-      }
+    const owner = new DiagramObject(ownerNode);
+    const ownerBounds = owner.bounds;
+    const ownerTerminalPositions = new Map<number, Point>();
+    for (const [uid, point] of owner.getTerminalPositions()) {
+      ownerTerminalPositions.set(uid, point.add(new Point(-ownerBounds.left, -ownerBounds.top)));
     }
 
     return frameEntries.map(({ frameNode, frameDiagram, index }) => {
@@ -58,23 +53,20 @@ export abstract class BaseSubDiagram extends DiagramObject {
     });
   }
 
-  protected getFrameOffsets(): Rectangle[] {
+  protected getFrameOffsets(): Point[] {
     const firstBoundsNode = this.frameNodes[0]?.findChildByTagName('bounds');
     const firstBounds = firstBoundsNode instanceof HeapNodeRect
-      ? diagramBoundsFromRect(firstBoundsNode)
+      ? firstBoundsNode.rect
       : null;
     return this.frameNodes.map((frameNode) => {
       const boundsNode = frameNode.findChildByTagName('bounds');
       const bounds = boundsNode instanceof HeapNodeRect
-        ? diagramBoundsFromRect(boundsNode)
+        ? boundsNode.rect
         : null;
       if (firstBounds == null || bounds == null) {
-        return { x: 0, y: 0 };
+        return Point.zero;
       }
-      return {
-        x: bounds.left - firstBounds.left,
-        y: bounds.top - firstBounds.top,
-      };
+      return new Point(bounds.left - firstBounds.left, bounds.top - firstBounds.top);
     });
   }
 }

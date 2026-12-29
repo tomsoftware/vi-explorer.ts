@@ -1,5 +1,5 @@
-import { DiagramObject } from '../diagram-models/diagram-block';
-import { Rectangle } from '../diagram-models/diagram-object';
+import { DiagramObject } from '../diagram-models/diagram-object';
+import { Rectangle } from '../heap-storage/rectangle';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
 import type { SvgRenderContext } from './svg-render-context';
 

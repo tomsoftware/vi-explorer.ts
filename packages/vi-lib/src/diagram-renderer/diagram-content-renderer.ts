@@ -13,6 +13,7 @@ import { WireRenderer } from './wire-renderer';
 import { DiagramForLoop } from '../diagram-models/diagram-for-loop';
 import { DiagramFlatSequence } from '../diagram-models/diagram-flat-sequence';
 import { DiagramCaseStructure } from '../diagram-models/diagram-case-structure';
+import { DiagramStructureBlock } from '../diagram-models/diagram-structure-block';
 import { DiagramPrimitive } from '../diagram-models/diagram-primitive';
 import { PlusMinusPrimitiveRenderer } from './plus-minus-primitive-renderer';
 import { CaseStructureRenderer } from './case-structure-renderer';
@@ -41,14 +42,21 @@ export class DiagramContentRenderer {
     let rendered: SvgElementNode | null;
     let objectClass: string;
 
-    if (object instanceof DiagramForLoop) {
-      rendered =  ForLoopRenderer.render(object, object, context);
-      objectClass = 'block';
-    } else if (object instanceof DiagramFlatSequence) {
-      rendered =  FlatSequenceRenderer.render(object, object, context);
-      objectClass = 'block';
-    } else if (object instanceof DiagramCaseStructure) {
-      rendered =  CaseStructureRenderer.render(object, object, context);
+    if (object instanceof DiagramStructureBlock) {
+      const structure = object.subDiagram;
+      if (structure instanceof DiagramForLoop) {
+        rendered = ForLoopRenderer.render(object, structure, context);
+      } else if (structure instanceof DiagramFlatSequence) {
+        rendered = FlatSequenceRenderer.render(object, structure, context);
+      } else if (structure instanceof DiagramCaseStructure) {
+        rendered = CaseStructureRenderer.render(object, structure, context);
+      } else {
+        return svgElement('g', {
+          class: 'diagram-source-element',
+          'data-heap-tag': object.sourceNode.tagName,
+          'data-unmodeled': 'true',
+        });
+      }
       objectClass = 'block';
     } else if (object instanceof DiagramPrimitive) {
       rendered =  PlusMinusPrimitiveRenderer.render(object);

@@ -171,12 +171,7 @@ describe('HeapImporter', () => {
       throw new Error('Could not find termBounds rectangle under parm node with UID 365');
     }
 
-    expect({
-      top: bounds.top,
-      left: bounds.left,
-      bottom: bounds.bottom,
-      right: bounds.right,
-    }).toEqual({ top: 0, left: 10, bottom: 17, right: 21 });
+    expect(bounds.rect).toEqual({ top: 0, left: 10, bottom: 17, right: 21 });
     expect(bounds.toXml()).toBe('<termBounds>(0, 10, 17, 21)</termBounds>');
   });
 });

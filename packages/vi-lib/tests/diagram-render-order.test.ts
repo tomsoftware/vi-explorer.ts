@@ -3,17 +3,17 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BufferedFile } from '@tomsoftware/virtual-fs';
 import { BlockDiagramModel } from '../src/diagram-models/block-diagram-model';
-import { DiagramObject } from '../src/diagram-models/diagram-block';
+import { DiagramObject } from '../src/diagram-models/diagram-object';
 import { DiagramClusterConstant } from '../src/diagram-models/diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from '../src/diagram-models/diagram-front-panel-terminal';
 import { DiagramLabel } from '../src/diagram-models/diagram-label';
-import { DiagramObject, DiagramObject } from '../src/diagram-models/diagram-object';
 import { DiagramScalarConstant } from '../src/diagram-models/diagram-scalar-constant';
 import { DiagramStructureBlock } from '../src/diagram-models/diagram-structure-block';
 import { DiagramSvgRenderer } from '../src/diagram-renderer/diagram-svg-renderer';
 import { ViBlockDiagram } from '../src/vi-block-diagram';
 import { ViFile } from '../src/vi-file';
 import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
+import { Rectangle } from '../src/heap-storage/rectangle';
 
 const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
 
@@ -29,7 +29,6 @@ function getDiagramModels(model: BlockDiagramModel): BlockDiagramModel[] {
 
 /** Returns the render category for a modeled diagram object. */
 function getObjectKind(object: DiagramObject): string | null {
-  if (object instanceof DiagramObject) return 'block';
   if (object instanceof DiagramClusterConstant) return 'cluster-constant';
   if (object instanceof DiagramScalarConstant) return 'scalar-constant';
   if (object instanceof DiagramFrontPanelTerminal) return 'front-panel-terminal';
@@ -122,9 +121,13 @@ describe('diagram render order', () => {
     );
     expect(model.unmodeledElements).toEqual(
       model.objects
-        .filter((object) => object instanceof DiagramObject && object.children.length === 0)
+        .filter((object) => object.constructor === DiagramObject && object.children.length === 0)
         .map(({ sourceNode }) => sourceNode),
     );
+    expect(model.objects.every((object) =>
+      object.relativeBounds instanceof Rectangle && object.bounds instanceof Rectangle,
+    )).toBe(true);
+    expect(model.wires.every((wire) => wire.routes.every((route) => route.length >= 2))).toBe(true);
     expect(rootIndexes).toEqual([...rootIndexes].sort((left, right) => left - right));
 
     const svg = DiagramSvgRenderer.renderModel(model);

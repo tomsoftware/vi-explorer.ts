@@ -1,7 +1,7 @@
 import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { BaseSubDiagram } from './base-sub-diagram';
-import { DiagramObject } from './diagram-block';
+import { DiagramObject } from './diagram-object';
 import { DiagramStructureBlock } from './diagram-structure-block';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';

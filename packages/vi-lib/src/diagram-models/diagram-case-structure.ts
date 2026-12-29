@@ -1,7 +1,6 @@
 import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { BaseSubDiagram } from './base-sub-diagram';
-import { DiagramObject } from './diagram-block';
 import { DiagramStructureBlock } from './diagram-structure-block';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
@@ -14,8 +13,7 @@ export class DiagramCaseStructure extends BaseSubDiagram {
     context: DiagramObjectBuildContext,
   ): DiagramStructureBlock | null {
     const diagramList = node.findChildByTagName('diagramList');
-    const bounds = DiagramObject.getRenderableBounds(node);
-    if (!(diagramList instanceof HeapNodeBasicList) || bounds == null) {
+    if (!(diagramList instanceof HeapNodeBasicList)) {
       return null;
     }
 
@@ -28,7 +26,7 @@ export class DiagramCaseStructure extends BaseSubDiagram {
     const frameNodes = frameEntries.map(({ frameNode }) => frameNode);
     const frames = this.createFrameModels(node, frameEntries, context);
     const subDiagram = new DiagramCaseStructure(node, frameNodes, frames);
-    return new DiagramStructureBlock(node, [], subDiagram, bounds);
+    return new DiagramStructureBlock(node, [], subDiagram, subDiagram.relativeBounds);
   }
 
   public constructor(

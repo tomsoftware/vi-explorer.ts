@@ -8,7 +8,7 @@ import { Rectangle } from './rectangle';
 /** Parses a rectangle */
 export class HeapNodeRect extends HeapNode {
   private static readonly logging = new Logger('HeapNodeRect');
-  public rect: Rectangle = Rectangle.zero();
+  public rect: Rectangle = Rectangle.zero;
 
   protected override getXmlText(): string {
     const r = this.rect;

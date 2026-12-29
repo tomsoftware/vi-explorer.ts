@@ -1,4 +1,4 @@
-import { DiagramObject } from '../diagram-models/diagram-block';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { DiagramForLoop } from '../diagram-models/diagram-for-loop';
 import { svgElement, type SvgElementNode } from './svg-node';
 import { createStructureClipPath, structureBorder, structureTitle } from './structure-renderer-utils';

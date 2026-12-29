@@ -1,4 +1,4 @@
-import { DiagramObject } from '../diagram-models/diagram-block';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { DiagramCaseStructure } from '../diagram-models/diagram-case-structure';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
 import { createStructureClipPath, structureBorder, structureTitle } from './structure-renderer-utils';

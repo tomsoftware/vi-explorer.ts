@@ -3,17 +3,16 @@ import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { HeapNodeRect } from '../heap-storage/heap-node-rect';
 import { BaseSubDiagram } from './base-sub-diagram';
-import { DiagramObject } from './diagram-block';
 import { DiagramStructureBlock } from './diagram-structure-block';
-import { DiagramWire } from './diagram-wire';
-import { Rectangle } from './diagram-object';
+import { DiagramObject } from './diagram-object';
+import { Point } from '../heap-storage/point';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
 import { HeapNodeHelper } from '../heap-storage/heap-node-helper';
 
 /** A flat sequence displays all its frames side by side. */
 export class DiagramFlatSequence extends BaseSubDiagram {
-  public readonly frameOffsets: Rectangle[];
+  public readonly frameOffsets: Point[];
 
   public static fromHeapNode(
     node: HeapNodeBasicClass,
@@ -49,15 +48,18 @@ export class DiagramFlatSequence extends BaseSubDiagram {
     return new DiagramStructureBlock(node, [], subDiagram);
   }
 
-  public static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, Rectangle> {
+  public static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, Point> {
+    if (!(frameNode instanceof HeapNodeBasicClass)) {
+      return new Map();
+    }
     const boundsNode = frameNode.findChildByTagName('bounds');
     const bounds = boundsNode instanceof HeapNodeRect
-      ? diagramBoundsFromRect(boundsNode)
+      ? boundsNode.rect
       : null;
-    const origin = bounds ?? { left: 0, top: 0 };
-    return new Map([...DiagramWire.getTerminalPositions([frameNode])].map(([uid, point]) => [
+    const origin = bounds?.topLeft ?? Point.zero;
+    return new Map([...new DiagramObject(frameNode).getTerminalPositions()].map(([uid, point]) => [
       uid,
-      { x: point.x - origin.left, y: point.y - origin.top },
+      point.add(new Point(-origin.x, -origin.y)),
     ]));
   }
 

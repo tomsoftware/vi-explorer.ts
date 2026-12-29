@@ -5,7 +5,9 @@ import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DFDS } from "../container/dfds";
 import { VCTPType } from "../vctp-parsing/vctp-types";
-import { diagramBoundsFromRect, Rectangle, DiagramObject } from "./diagram-object";
+import { DiagramObject } from "./diagram-object";
+import { Rectangle } from "../heap-storage/rectangle";
+import { Point } from "../heap-storage/point";
 
 export type DiagramScalarConstantKind = "number" | "string";
 
@@ -31,7 +33,6 @@ const UNSIGNED_INTEGER_WIDTHS = new Map<number, number>([
 ]);
 
 export class DiagramScalarConstant extends DiagramObject {
-  public readonly bounds: Rectangle;
   public readonly kind: DiagramScalarConstantKind;
   public readonly valueText: string | null;
 
@@ -42,15 +43,19 @@ export class DiagramScalarConstant extends DiagramObject {
     origin: { x: number; y: number },
     dfds: DFDS | null,
   ) {
-    super(node);
     const localBounds = DiagramScalarConstant.readDisplayBounds(displayNode);
     if (localBounds == null) {
       throw new Error("Scalar constant display node has no bounds");
     }
+    super(node, null, [], Point.zero, DiagramScalarConstant.translate(localBounds, origin));
 
     this.kind = kind;
-    this.bounds = DiagramScalarConstant.translate(localBounds, origin);
     this.valueText = DiagramScalarConstant.readValueText(node, kind, dfds);
+  }
+
+  public override getTerminalPositions(): Map<number, Point> {
+    const uid = this.sourceNode.getUid();
+    return uid == null ? new Map() : new Map([[uid, this.bounds.center]]);
   }
 
   public static fromHeapNode(
@@ -92,7 +97,7 @@ export class DiagramScalarConstant extends DiagramObject {
     if (!(boundsNode instanceof HeapNodeRect)) {
       return null;
     }
-    const bounds = diagramBoundsFromRect(boundsNode);
+    const bounds = boundsNode.rect;
 
     const partsList = node.findChildByTagName("partsList");
     const parts: Rectangle[] = [];
@@ -102,19 +107,19 @@ export class DiagramScalarConstant extends DiagramObject {
       }
       const partBounds = part.findChildByTagName("bounds");
       if (partBounds instanceof HeapNodeRect) {
-        parts.push(diagramBoundsFromRect(partBounds));
+        parts.push(partBounds.rect);
       }
     }
     if (parts.length === 0) {
       return bounds;
     }
 
-    const valueBounds = {
-      left: Math.max(bounds.left, Math.min(...parts.map((part) => part.left))),
-      top: Math.max(bounds.top, Math.min(...parts.map((part) => part.top))),
-      right: Math.min(bounds.right, Math.max(...parts.map((part) => part.right))),
-      bottom: Math.min(bounds.bottom, Math.max(...parts.map((part) => part.bottom))),
-    };
+    const valueBounds = Rectangle.fromBounds(
+      Math.max(bounds.top, Math.min(...parts.map((part) => part.top))),
+      Math.max(bounds.left, Math.min(...parts.map((part) => part.left))),
+      Math.min(bounds.bottom, Math.max(...parts.map((part) => part.bottom))),
+      Math.min(bounds.right, Math.max(...parts.map((part) => part.right))),
+    );
     return valueBounds.right > valueBounds.left && valueBounds.bottom > valueBounds.top
       ? valueBounds
       : bounds;
@@ -208,11 +213,6 @@ export class DiagramScalarConstant extends DiagramObject {
     bounds: Rectangle,
     origin: { x: number; y: number },
   ): Rectangle {
-    return {
-      left: bounds.left + origin.x,
-      top: bounds.top + origin.y,
-      right: bounds.right + origin.x,
-      bottom: bounds.bottom + origin.y,
-    };
+    return bounds.translate(new Point(origin.x, origin.y));
   }
 }

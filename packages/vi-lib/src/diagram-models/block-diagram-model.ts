@@ -1,10 +1,11 @@
 import { HeapNode } from '../heap-storage/heap-node';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
-import { DiagramObject } from './diagram-block';
+import { DiagramObject } from './diagram-object';
 import { DiagramClusterConstant } from './diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
 import { DiagramLabel } from './diagram-label';
-import { Rectangle, DiagramObject, DiagramObject, Rectangle } from './diagram-object';
+import { Rectangle } from '../heap-storage/rectangle';
+import { Point } from '../heap-storage/point';
 import { DiagramScalarConstant } from './diagram-scalar-constant';
 import { DiagramWire } from './diagram-wire';
 import { DFDS } from '../container/dfds';
@@ -14,7 +15,6 @@ import { DiagramStructureBlock } from './diagram-structure-block';
 import { DiagramObjectFactory, type DiagramObjectBuildContext } from './diagram-object-factory';
 import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
 import { HeapNodeRect } from '../heap-storage/heap-node-rect';
-import { diagramBoundsFromRect } from './diagram-object';
 
 /** Projects the parsed heap tree into render-ready block-diagram elements. */
 export class BlockDiagramModel {
@@ -28,7 +28,7 @@ export class BlockDiagramModel {
     dfds: DFDS | null = null,
     public readonly name = 'Block diagram',
     public readonly ownerNode: HeapNodeBasicClass | null = null,
-    externalTerminalPositions: ReadonlyMap<number, Rectangle> = new Map(),
+    externalTerminalPositions: ReadonlyMap<number, Point> = new Map(),
   ) {
     const buildContext: DiagramObjectBuildContext = {
       dfds,
@@ -111,7 +111,7 @@ export class BlockDiagramModel {
   public get unmodeledElements(): readonly HeapNode[] {
     const nodes: HeapNode[] = [];
     for (const object of this.objects) {
-      if (object instanceof DiagramObject && object.children.length === 0) {
+      if (object.constructor === DiagramObject && object.children.length === 0) {
         nodes.push(object.sourceNode);
       }
     }
@@ -200,33 +200,33 @@ export class BlockDiagramModel {
   }
 
   /** Calculates the local drawing origin for one diagram entry. */
-  private static getElementOrigin(node: HeapNodeBasicClass): Rectangle {
+  private static getElementOrigin(node: HeapNodeBasicClass): Point {
     if (
       node.matchesClassName('term')
       || node.matchesClassName('sRN')
       || node.matchesClassName('hiddenFBNode')
     ) {
-      return { x: 0, y: 0 };
+      return Point.zero;
     }
 
     const boundsNode = node.findChildByTagName('bounds');
     return boundsNode instanceof HeapNodeRect
-      ? { x: boundsNode.left, y: boundsNode.top }
-      : { x: 0, y: 0 };
+      ? boundsNode.rect.topLeft
+      : Point.zero;
   }
 
   /** Builds signal wires using terminal positions from this diagram scope. */
   private static getWires(
     diagram: HeapNodeBasicClass,
     objects: readonly DiagramObject[],
-    externalTerminalPositions: ReadonlyMap<number, Rectangle>,
+    externalTerminalPositions: ReadonlyMap<number, Point>,
     subDiagrams: readonly BaseSubDiagram[],
   ): DiagramWire[] {
     const terminalPositions = new Map(externalTerminalPositions);
-    for (const [uid, point] of DiagramWire.getTerminalPositions(
-      BlockDiagramModel.getSourceNodes(objects),
-    )) {
-      terminalPositions.set(uid, point);
+    for (const object of objects) {
+      for (const [uid, point] of object.getTerminalPositions()) {
+        terminalPositions.set(uid, point);
+      }
     }
     for (const subDiagram of subDiagrams) {
       if (!(subDiagram instanceof DiagramFlatSequence)) {
@@ -235,7 +235,7 @@ export class BlockDiagramModel {
 
       const boundsNode = subDiagram.ownerNode.findChildByTagName('bounds');
       const bounds = boundsNode instanceof HeapNodeRect
-        ? diagramBoundsFromRect(boundsNode)
+        ? boundsNode.rect
         : null;
       if (bounds == null) {
         continue;
@@ -243,10 +243,10 @@ export class BlockDiagramModel {
       subDiagram.frameNodes.forEach((frameNode, index) => {
         const offset = subDiagram.frameOffsets[index] ?? { x: 0, y: 0 };
         for (const [uid, point] of DiagramFlatSequence.getSequenceFrameTerminalPositions(frameNode)) {
-          terminalPositions.set(uid, {
-            x: bounds.left + offset.x + point.x,
-            y: bounds.top + offset.y + point.y,
-          });
+          terminalPositions.set(
+            uid,
+            point.add(new Point(bounds.left + offset.x, bounds.top + offset.y)),
+          );
         }
       });
     }
@@ -263,13 +263,6 @@ export class BlockDiagramModel {
       }
     }
     return wires;
-  }
-
-  /** Enumerates source nodes for top-level diagram objects. */
-  private static *getSourceNodes(objects: readonly DiagramObject[]): Generator<HeapNodeBasicClass> {
-    for (const object of objects) {
-      yield object.sourceNode;
-    }
   }
 
   /** Collects terminal UIDs used to identify indicators. */
@@ -301,16 +294,8 @@ export class BlockDiagramModel {
     const ys: number[] = [];
     for (const root of objects) {
       for (const object of root.walk()) {
-        if (
-          object instanceof DiagramObject
-          || object instanceof DiagramClusterConstant
-          || object instanceof DiagramScalarConstant
-          || object instanceof DiagramFrontPanelTerminal
-          || object instanceof DiagramLabel
-        ) {
-          xs.push(object.bounds.left, object.bounds.right);
-          ys.push(object.bounds.top, object.bounds.bottom);
-        }
+        xs.push(object.bounds.left, object.bounds.right);
+        ys.push(object.bounds.top, object.bounds.bottom);
         if (object instanceof DiagramFrontPanelTerminal && object.labelBounds != null) {
           xs.push(object.labelBounds.left, object.labelBounds.right);
           ys.push(object.labelBounds.top, object.labelBounds.bottom);
@@ -326,13 +311,13 @@ export class BlockDiagramModel {
       }
     }
     if (xs.length === 0) {
-      return { left: 0, top: 0, right: 100, bottom: 100 };
+      return Rectangle.fromWidthHeight(0, 0, 100, 100);
     }
-    return {
-      left: Math.min(...xs),
-      top: Math.min(...ys),
-      right: Math.max(...xs),
-      bottom: Math.max(...ys),
-    };
+    return Rectangle.fromBounds(
+      Math.min(...ys),
+      Math.min(...xs),
+      Math.max(...ys),
+      Math.max(...xs),
+    );
   }
 }

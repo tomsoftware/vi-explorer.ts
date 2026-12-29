@@ -1,4 +1,4 @@
-import { DiagramObject } from '../diagram-models/diagram-block';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { DiagramCaseStructure } from '../diagram-models/diagram-case-structure';
 import { DiagramFlatSequence } from '../diagram-models/diagram-flat-sequence';
 import { DiagramForLoop } from '../diagram-models/diagram-for-loop';

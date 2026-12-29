@@ -1,12 +1,12 @@
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
-import { DiagramObject } from './diagram-block';
+import { DiagramObject } from './diagram-object';
 import { DiagramCaseStructure } from './diagram-case-structure';
 import { DiagramClusterConstant } from './diagram-cluster-constant';
 import { DiagramFlatSequence } from './diagram-flat-sequence';
 import { DiagramForLoop } from './diagram-for-loop';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
 import { DiagramLabel } from './diagram-label';
-import { DiagramObject, DiagramObject, Rectangle } from './diagram-object';
+import { Point } from '../heap-storage/point';
 import { DiagramScalarConstant } from './diagram-scalar-constant';
 import type { DFDS } from '../container/dfds';
 import type { BlockDiagramModel } from './block-diagram-model';
@@ -19,14 +19,14 @@ export interface DiagramObjectBuildContext {
     node: HeapNodeBasicClass,
     name: string,
     ownerNode: HeapNodeBasicClass,
-    externalTerminalPositions: ReadonlyMap<number, Rectangle>,
+    externalTerminalPositions: ReadonlyMap<number, Point>,
   ) => BlockDiagramModel;
 }
 
 type DiagramObjectCreator = (
   node: HeapNodeBasicClass,
   context: DiagramObjectBuildContext,
-  origin: Rectangle,
+  origin: Point,
 ) => DiagramObject | null;
 
 export class DiagramObjectFactory {
@@ -37,7 +37,7 @@ export class DiagramObjectFactory {
       DiagramClusterConstant.fromHeapNode(node, origin)
         ?? DiagramScalarConstant.fromHeapNode(node, origin, context.dfds)],
     ['prim', (node) => DiagramPrimitive.fromHeapNode(node)],
-    ['mux', (node) => DiagramObject.fromHeapNode(node)],
+    ['mux', (node) => DiagramObject.fallbackFromHeapNode(node)],
     ['select', (node, context) => DiagramCaseStructure.fromHeapNode(node, context)],
     ['forLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
     ['whileLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
@@ -48,11 +48,10 @@ export class DiagramObjectFactory {
   public static create(
     node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
-    origin: Rectangle,
+    origin: Point,
   ): DiagramObject {
     const creator = this.knownTypes.get(node.className ?? '');
     return creator?.(node, context, origin)
-      ?? DiagramObject.fromHeapNode(node)
-      ?? new DiagramObject(node);
+      ?? DiagramObject.fallbackFromHeapNode(node);
   }
 }
