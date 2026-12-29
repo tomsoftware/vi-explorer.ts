@@ -1,6 +1,5 @@
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNode } from "../heap-storage/heap-node";
-import { HeapNodeHelper } from "../heap-storage/heap-node-helper";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { DiagramObject } from "./diagram-object";
 import { DiagramScalarConstant } from "./diagram-scalar-constant";
@@ -17,7 +16,7 @@ export class DiagramPrimitive extends DiagramObject {
 
   public override getTerminalPositions(): Map<number, Point> {
     const positions = super.getTerminalPositions();
-    const terminalNodes = this.getTerminalNodes();
+    const terminalNodes = this.getTerminals();
     const terminalBounds = terminalNodes
       .map((terminal) => this.getTerminalBounds(terminal))
       .filter((bounds): bounds is HeapNodeRect => bounds != null);
@@ -49,19 +48,10 @@ export class DiagramPrimitive extends DiagramObject {
     return scalar?.bounds.center ?? null;
   }
 
-  private getTerminalNodes(): HeapNode[] {
-    return [
-      ...HeapNodeHelper.findNodesUntil(this.sourceNode, "term", DiagramObject.isDiagramBoundary),
-      ...HeapNodeHelper.findNodesUntil(this.sourceNode, "fPTerm", DiagramObject.isDiagramBoundary),
-    ];
-  }
-
   private getTerminalBounds(node: HeapNode): HeapNodeRect | null {
-    if (HeapNodeBasicClass.getClassName(node) === "fPTerm") {
-      const bounds = node.findChildByTagName("bounds");
-      return bounds instanceof HeapNodeRect ? bounds : null;
-    }
-    const parameter = HeapNodeHelper.findChildByClassName(node, "parm");
+    const parameter = node.children.find(
+      (child) => child instanceof HeapNodeBasicClass && child.matchesClassName("parm"),
+    );
     const parameterBounds = parameter?.findChildByTagName("termBounds");
     if (parameterBounds instanceof HeapNodeRect) {
       return parameterBounds;

@@ -8,7 +8,9 @@ import { DiagramClusterConstant } from '../src/diagram-models/diagram-cluster-co
 import { DiagramFrontPanelTerminal } from '../src/diagram-models/diagram-front-panel-terminal';
 import { DiagramLabel } from '../src/diagram-models/diagram-label';
 import { DiagramScalarConstant } from '../src/diagram-models/diagram-scalar-constant';
+import { DiagramPrimitive } from '../src/diagram-models/diagram-primitive';
 import { DiagramStructureBlock } from '../src/diagram-models/diagram-structure-block';
+import { DiagramUnknown } from '../src/diagram-models/diagram-unknown';
 import { DiagramSvgRenderer } from '../src/diagram-renderer/diagram-svg-renderer';
 import { ViBlockDiagram } from '../src/vi-block-diagram';
 import { ViFile } from '../src/vi-file';
@@ -125,6 +127,19 @@ describe('diagram render order', () => {
     expect(model.objects.every((object) =>
       object.relativeBounds instanceof Rectangle && object.bounds instanceof Rectangle,
     )).toBe(true);
+    const primitives = inScopeObjects.filter(
+      (object): object is DiagramPrimitive => object instanceof DiagramPrimitive,
+    );
+    expect(primitives.length).toBeGreaterThan(0);
+    for (const primitive of primitives) {
+      const termList = primitive.sourceNode.findChildByTagName('termList');
+      const directTermUids = (termList?.children ?? [])
+        .filter((term) => term instanceof HeapNodeBasicClass && term.matchesClassName('term'))
+        .map((term) => term.getUid())
+        .filter((uid): uid is number => uid != null);
+      const terminalPositions = primitive.getTerminalPositions();
+      expect(directTermUids.every((uid) => terminalPositions.has(uid))).toBe(true);
+    }
     expect(model.wires.every((wire) => wire.routes.every((route) => route.length >= 2))).toBe(true);
     expect(rootIndexes).toEqual([...rootIndexes].sort((left, right) => left - right));
 
@@ -133,7 +148,7 @@ describe('diagram render order', () => {
     expect(svg.match(/data-unmodeled="true"/g)?.length ?? 0).toBe(
       allDiagramModels.reduce((count, diagramModel) =>
         count + diagramModel.objects.filter(
-          (object) => object.constructor === DiagramObject && object.children.length === 0,
+          (object) => object instanceof DiagramUnknown && object.children.length === 0,
         ).length,
       0),
     );

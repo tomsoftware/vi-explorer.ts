@@ -55,32 +55,30 @@ export class DiagramObject {
   /** Returns terminal coordinates contributed by this object. */
   public getTerminalPositions(): Map<number, Point> {
     const nodeClassName = this.className;
-    const terminals = [
-      ...HeapNodeHelper.findNodesUntil(this.sourceNode, 'term', DiagramObject.isDiagramBoundary),
-      ...HeapNodeHelper.findNodesUntil(this.sourceNode, 'fPTerm', DiagramObject.isDiagramBoundary),
-    ];
-    if (nodeClassName === 'term' || nodeClassName === 'fPTerm') {
-      terminals.unshift(this.sourceNode);
-    }
-
     const base = nodeClassName !== 'sRN' && nodeClassName !== 'hiddenFBNode'
       ? this.bounds.topLeft
       : Point.zero;
     const positions = new Map<number, Point>();
-    for (const terminal of terminals) {
+    for (const terminal of this.getTerminals()) {
       const position = this.getTerminalPosition(terminal);
       if (position == null) {
         continue;
       }
-      const terminalClassName = HeapNodeBasicClass.getClassName(terminal);
-      const absolute = terminalClassName === 'fPTerm'
-        ? position
-        : position.add(base);
+      const absolute = position.add(base);
       for (const uid of DiagramObject.getUids(terminal)) {
         positions.set(uid, absolute);
       }
     }
     return positions;
+  }
+
+  /** Returns the node's direct <termList> entries modeled as regular terminals. */
+  protected getTerminals(): HeapNodeBasicClass[] {
+    const termList = this.sourceNode.findChildByTagName('termList');
+    return (termList?.children ?? []).filter(
+      (child): child is HeapNodeBasicClass =>
+        child instanceof HeapNodeBasicClass && child.matchesClassName('term'),
+    );
   }
 
   public *walk(): Generator<DiagramObject> {
@@ -115,11 +113,6 @@ export class DiagramObject {
   }
 
   protected getTerminalPosition(node: HeapNode): Point | null {
-    if (HeapNodeBasicClass.getClassName(node) === 'fPTerm') {
-      const bounds = node.findChildByTagName('bounds');
-      return bounds instanceof HeapNodeRect ? bounds.rect.center : null;
-    }
-
     const parameter = HeapNodeHelper.findChildByClassName(node, 'parm');
     const parameterBounds = parameter?.findChildByTagName('termBounds');
     if (parameterBounds instanceof HeapNodeRect) {
