@@ -1,7 +1,8 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
+import { DiagramObject } from '../diagram-models/diagram-block';
 import { DiagramCaseStructure } from '../diagram-models/diagram-case-structure';
 import { DiagramFlatSequence } from '../diagram-models/diagram-flat-sequence';
 import { DiagramForLoop } from '../diagram-models/diagram-for-loop';
+import { DiagramPrimitive } from '../diagram-models/diagram-primitive';
 import { DiagramStructureBlock } from '../diagram-models/diagram-structure-block';
 import { CaseStructureRenderer } from './case-structure-renderer';
 import { FlatSequenceRenderer } from './flat-sequence-renderer';
@@ -12,25 +13,13 @@ import type { SvgRenderContext } from './svg-render-context';
 
 export class BlockRenderer {
   public static render(
-    block: DiagramBlock,
+    block: DiagramObject,
     context: SvgRenderContext,
-  ): SvgElementNode {
+  ): SvgElementNode | null {
     const structure = block instanceof DiagramStructureBlock ? block.subDiagram : null;
-    if (structure instanceof DiagramForLoop) {
-      return ForLoopRenderer.render(block, structure, context);
-    }
-    if (structure instanceof DiagramFlatSequence) {
-      return FlatSequenceRenderer.render(block, structure, context);
-    }
-    if (structure instanceof DiagramCaseStructure) {
-      return CaseStructureRenderer.render(block, structure, context);
-    }
 
-    const primitive = PlusMinusPrimitiveRenderer.render(block);
-    if (primitive != null) {
-      return primitive;
-    }
 
+    /*
     const { bounds, className, label } = block;
     const width = Math.max(1, bounds.right - bounds.left);
     const height = Math.max(1, bounds.bottom - bounds.top);
@@ -56,5 +45,8 @@ export class BlockRenderer {
         fill: '#202124',
       }, [svgText(label || className)]),
     ]);
+    */
+
+    return null;
   }
 }

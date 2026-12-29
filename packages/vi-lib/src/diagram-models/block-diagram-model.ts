@@ -1,10 +1,10 @@
 import { HeapNode } from '../heap-storage/heap-node';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
-import { DiagramBlock } from './diagram-block';
+import { DiagramObject } from './diagram-block';
 import { DiagramClusterConstant } from './diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
 import { DiagramLabel } from './diagram-label';
-import { DiagramBounds, DiagramObject, DiagramObjectGroup, DiagramPoint } from './diagram-object';
+import { Rectangle, DiagramObject, DiagramObject, Rectangle } from './diagram-object';
 import { DiagramScalarConstant } from './diagram-scalar-constant';
 import { DiagramWire } from './diagram-wire';
 import { DFDS } from '../container/dfds';
@@ -20,7 +20,7 @@ import { diagramBoundsFromRect } from './diagram-object';
 export class BlockDiagramModel {
   public readonly objects: readonly DiagramObject[];
   public readonly wires: readonly DiagramWire[];
-  public readonly extent: DiagramBounds;
+  public readonly extent: Rectangle;
 
   /** Builds diagram objects from z-plane entries and resolves linked nodes. */
   public constructor(
@@ -28,7 +28,7 @@ export class BlockDiagramModel {
     dfds: DFDS | null = null,
     public readonly name = 'Block diagram',
     public readonly ownerNode: HeapNodeBasicClass | null = null,
-    externalTerminalPositions: ReadonlyMap<number, DiagramPoint> = new Map(),
+    externalTerminalPositions: ReadonlyMap<number, Rectangle> = new Map(),
   ) {
     const buildContext: DiagramObjectBuildContext = {
       dfds,
@@ -62,9 +62,9 @@ export class BlockDiagramModel {
   }
 
   /** Returns all block objects in the diagram tree. */
-  public get blocks(): readonly DiagramBlock[] {
+  public get blocks(): readonly DiagramObject[] {
     return this.getObjects(
-      (object): object is DiagramBlock => object instanceof DiagramBlock,
+      (object): object is DiagramObject => object instanceof DiagramObject,
     );
   }
 
@@ -111,7 +111,7 @@ export class BlockDiagramModel {
   public get unmodeledElements(): readonly HeapNode[] {
     const nodes: HeapNode[] = [];
     for (const object of this.objects) {
-      if (object instanceof DiagramObjectGroup && object.children.length === 0) {
+      if (object instanceof DiagramObject && object.children.length === 0) {
         nodes.push(object.sourceNode);
       }
     }
@@ -200,7 +200,7 @@ export class BlockDiagramModel {
   }
 
   /** Calculates the local drawing origin for one diagram entry. */
-  private static getElementOrigin(node: HeapNodeBasicClass): DiagramPoint {
+  private static getElementOrigin(node: HeapNodeBasicClass): Rectangle {
     if (
       node.matchesClassName('term')
       || node.matchesClassName('sRN')
@@ -219,7 +219,7 @@ export class BlockDiagramModel {
   private static getWires(
     diagram: HeapNodeBasicClass,
     objects: readonly DiagramObject[],
-    externalTerminalPositions: ReadonlyMap<number, DiagramPoint>,
+    externalTerminalPositions: ReadonlyMap<number, Rectangle>,
     subDiagrams: readonly BaseSubDiagram[],
   ): DiagramWire[] {
     const terminalPositions = new Map(externalTerminalPositions);
@@ -296,13 +296,13 @@ export class BlockDiagramModel {
   private static getExtent(
     objects: readonly DiagramObject[],
     wires: readonly DiagramWire[],
-  ): DiagramBounds {
+  ): Rectangle {
     const xs: number[] = [];
     const ys: number[] = [];
     for (const root of objects) {
       for (const object of root.walk()) {
         if (
-          object instanceof DiagramBlock
+          object instanceof DiagramObject
           || object instanceof DiagramClusterConstant
           || object instanceof DiagramScalarConstant
           || object instanceof DiagramFrontPanelTerminal

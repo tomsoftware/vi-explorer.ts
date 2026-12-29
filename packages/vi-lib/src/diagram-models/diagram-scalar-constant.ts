@@ -5,7 +5,7 @@ import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { DFDS } from "../container/dfds";
 import { VCTPType } from "../vctp-parsing/vctp-types";
-import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, Rectangle, DiagramObject } from "./diagram-object";
 
 export type DiagramScalarConstantKind = "number" | "string";
 
@@ -31,7 +31,7 @@ const UNSIGNED_INTEGER_WIDTHS = new Map<number, number>([
 ]);
 
 export class DiagramScalarConstant extends DiagramObject {
-  public readonly bounds: DiagramBounds;
+  public readonly bounds: Rectangle;
   public readonly kind: DiagramScalarConstantKind;
   public readonly valueText: string | null;
 
@@ -87,7 +87,7 @@ export class DiagramScalarConstant extends DiagramObject {
       : null;
   }
 
-  private static readDisplayBounds(node: HeapNode): DiagramBounds | null {
+  private static readDisplayBounds(node: HeapNode): Rectangle | null {
     const boundsNode = node.findChildByTagName("bounds");
     if (!(boundsNode instanceof HeapNodeRect)) {
       return null;
@@ -95,7 +95,7 @@ export class DiagramScalarConstant extends DiagramObject {
     const bounds = diagramBoundsFromRect(boundsNode);
 
     const partsList = node.findChildByTagName("partsList");
-    const parts: DiagramBounds[] = [];
+    const parts: Rectangle[] = [];
     for (const part of partsList?.children ?? []) {
       if (HeapNodeBasicClass.getClassName(part) === "label") {
         continue;
@@ -205,9 +205,9 @@ export class DiagramScalarConstant extends DiagramObject {
   }
 
   private static translate(
-    bounds: DiagramBounds,
+    bounds: Rectangle,
     origin: { x: number; y: number },
-  ): DiagramBounds {
+  ): Rectangle {
     return {
       left: bounds.left + origin.x,
       top: bounds.top + origin.y,

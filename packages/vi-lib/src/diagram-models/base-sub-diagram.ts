@@ -1,9 +1,10 @@
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { HeapNodeRect } from '../heap-storage/heap-node-rect';
 import { DiagramWire } from './diagram-wire';
-import { diagramBoundsFromRect, DiagramObject, DiagramPoint } from './diagram-object';
+import { DiagramObject } from './diagram-object';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
+import { Rectangle } from '../heap-storage/rectangle';
 
 export interface SubDiagramFrameEntry {
   readonly frameNode: HeapNodeBasicClass;
@@ -30,13 +31,10 @@ export abstract class BaseSubDiagram extends DiagramObject {
     context: DiagramObjectBuildContext,
     getAdditionalTerminalPositions: (
       frameNode: HeapNodeBasicClass,
-    ) => ReadonlyMap<number, DiagramPoint> = () => new Map(),
+    ) => ReadonlyMap<number, Rectangle> = () => new Map(),
   ): BlockDiagramModel[] {
-    const boundsNode = ownerNode.findChildByTagName('bounds');
-    const bounds = boundsNode instanceof HeapNodeRect
-      ? diagramBoundsFromRect(boundsNode)
-      : null;
-    const ownerTerminalPositions = new Map<number, DiagramPoint>();
+
+    const ownerTerminalPositions = new Map<number, Rectangle>();
     if (bounds != null) {
       for (const [uid, point] of DiagramWire.getTerminalPositions([ownerNode])) {
         ownerTerminalPositions.set(uid, {
@@ -60,7 +58,7 @@ export abstract class BaseSubDiagram extends DiagramObject {
     });
   }
 
-  protected getFrameOffsets(): DiagramPoint[] {
+  protected getFrameOffsets(): Rectangle[] {
     const firstBoundsNode = this.frameNodes[0]?.findChildByTagName('bounds');
     const firstBounds = firstBoundsNode instanceof HeapNodeRect
       ? diagramBoundsFromRect(firstBoundsNode)

@@ -16,7 +16,7 @@ This note describes the TypeScript path from the LabVIEW heap to SVG and the con
 
 - The heap tree remains the source of truth. `DiagramObject.sourceNode` preserves provenance; model objects derive render data without cloning the heap payload or duplicating the full heap tree.
 - Visit every direct entry of the diagram's `zPlaneList` and `nodeList` in their heap order. Each entry becomes one root in `BlockDiagramModel.objects`; do not discover visual objects by recursively scanning its heap descendants.
-- Class-name dispatch in `DiagramObjectFactory` uses `knownTypes`; `DiagramCaseStructure`, `DiagramForLoop`, and `DiagramFlatSequence` each resolve their own explicit child list. Unknown entries fall back to a bounded `DiagramBlock` or a `DiagramObjectGroup`.
+- Class-name dispatch in `DiagramObjectFactory` uses `knownTypes`; `DiagramCaseStructure`, `DiagramForLoop`, and `DiagramFlatSequence` each resolve their own explicit child list. Unknown entries fall back to a bounded `DiagramBlock` or a `DiagramObject`.
 - Empty groups are exposed through `unmodeledElements` and marked in the SVG with `data-unmodeled="true"`.
 - The object tree is authoritative. Typed getters such as `blocks`, `labels`, and `subDiagrams` are recomputed from it when requested; no flattened object lists or typed projections are cached.
 - `BlockDiagramModel` resolves each direct diagram-list entry with `DiagramObjectFactory`; the factory dispatches known class names through a creator map. Each concrete structure model is responsible for resolving its own frames.

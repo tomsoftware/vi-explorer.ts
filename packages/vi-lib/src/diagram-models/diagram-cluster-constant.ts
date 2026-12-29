@@ -3,15 +3,15 @@ import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
-import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, Rectangle, DiagramObject } from "./diagram-object";
 
 export interface DiagramClusterField {
-  readonly bounds: DiagramBounds;
+  readonly bounds: Rectangle;
   readonly label: string;
 }
 
 export class DiagramClusterConstant extends DiagramObject {
-  public readonly bounds: DiagramBounds;
+  public readonly bounds: Rectangle;
   public readonly fields: DiagramClusterField[];
   public readonly collapsed: boolean;
 
@@ -60,7 +60,7 @@ export class DiagramClusterConstant extends DiagramObject {
 
   private static readFields(
     cluster: HeapNode,
-    clusterBounds: DiagramBounds,
+    clusterBounds: Rectangle,
     origin: { x: number; y: number },
   ): DiagramClusterField[] {
     const pane = cluster.children.find((child) => child.tagName === 'paneHierarchy');
@@ -70,7 +70,7 @@ export class DiagramClusterConstant extends DiagramObject {
         const bounds = this.readOwnBounds(field);
         return bounds == null ? null : { field, bounds };
       })
-      .filter((entry): entry is { field: HeapNode; bounds: DiagramBounds } => entry != null);
+      .filter((entry): entry is { field: HeapNode; bounds: Rectangle } => entry != null);
 
     if (fields.length === 0) {
       return [];
@@ -138,7 +138,7 @@ export class DiagramClusterConstant extends DiagramObject {
     return flags instanceof HeapNodeStdInt && (flags.value & 0x10000000) !== 0;
   }
 
-  private static readOwnBounds(node: HeapNode): DiagramBounds | null {
+  private static readOwnBounds(node: HeapNode): Rectangle | null {
     const rect = node.findChildByTagName('bounds');
     if (rect instanceof HeapNodeRect) {
       return diagramBoundsFromRect(rect);
@@ -147,9 +147,9 @@ export class DiagramClusterConstant extends DiagramObject {
   }
 
   private static translate(
-    bounds: DiagramBounds,
+    bounds: Rectangle,
     origin: { x: number; y: number },
-  ): DiagramBounds {
+  ): Rectangle {
     return {
       left: bounds.left + origin.x,
       top: bounds.top + origin.y,

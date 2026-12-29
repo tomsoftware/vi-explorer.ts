@@ -1,12 +1,12 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
 import { DiagramFlatSequence } from '../diagram-models/diagram-flat-sequence';
 import { svgElement, type SvgElementNode, type SvgNode } from './svg-node';
 import { createStructureClipPath, structureBorder, structureTitle } from './structure-renderer-utils';
 import type { SvgRenderContext } from './svg-render-context';
+import { DiagramObject } from '../diagram-models/diagram-object';
 
 export class FlatSequenceRenderer {
   public static render(
-    block: DiagramBlock,
+    block: DiagramObject,
     structure: DiagramFlatSequence,
     context: SvgRenderContext,
   ): SvgElementNode {
@@ -44,7 +44,7 @@ export class FlatSequenceRenderer {
 
   private static renderDividers(
     offsets: number[],
-    bounds: DiagramBlock['bounds'],
+    bounds: DiagramObject['bounds'],
     height: number,
   ): SvgElementNode[] {
     return offsets.map((offset) => svgElement('rect', {
@@ -60,7 +60,7 @@ export class FlatSequenceRenderer {
   }
 
   private static renderRails(
-    bounds: DiagramBlock['bounds'],
+    bounds: DiagramObject['bounds'],
     width: number,
   ): SvgNode[] {
     return [bounds.top + 4, bounds.bottom - 4].map((y) => {

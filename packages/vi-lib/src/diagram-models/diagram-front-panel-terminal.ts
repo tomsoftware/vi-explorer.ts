@@ -2,12 +2,12 @@ import { HeapNode } from "../heap-storage/heap-node";
 import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
-import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
+import { diagramBoundsFromRect, Rectangle, DiagramObject } from "./diagram-object";
 
 export class DiagramFrontPanelTerminal extends DiagramObject {
-  public readonly bounds: DiagramBounds;
+  public readonly bounds: Rectangle;
   public readonly label: string;
-  public readonly labelBounds: DiagramBounds | null;
+  public readonly labelBounds: Rectangle | null;
   public readonly frontPanelDcoUid: number | null;
 
   public constructor(
@@ -55,8 +55,8 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
 
   private static readLabelBounds(
     label: HeapNode | null,
-    terminalBounds: DiagramBounds,
-  ): DiagramBounds | null {
+    terminalBounds: Rectangle,
+  ): Rectangle | null {
     const boundsNode = label?.findChildByTagName('bounds');
     const relativeBounds = boundsNode instanceof HeapNodeRect
       ? diagramBoundsFromRect(boundsNode)

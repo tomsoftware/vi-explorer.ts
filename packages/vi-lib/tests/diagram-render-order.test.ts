@@ -3,11 +3,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BufferedFile } from '@tomsoftware/virtual-fs';
 import { BlockDiagramModel } from '../src/diagram-models/block-diagram-model';
-import { DiagramBlock } from '../src/diagram-models/diagram-block';
+import { DiagramObject } from '../src/diagram-models/diagram-block';
 import { DiagramClusterConstant } from '../src/diagram-models/diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from '../src/diagram-models/diagram-front-panel-terminal';
 import { DiagramLabel } from '../src/diagram-models/diagram-label';
-import { DiagramObject, DiagramObjectGroup } from '../src/diagram-models/diagram-object';
+import { DiagramObject, DiagramObject } from '../src/diagram-models/diagram-object';
 import { DiagramScalarConstant } from '../src/diagram-models/diagram-scalar-constant';
 import { DiagramStructureBlock } from '../src/diagram-models/diagram-structure-block';
 import { DiagramSvgRenderer } from '../src/diagram-renderer/diagram-svg-renderer';
@@ -29,7 +29,7 @@ function getDiagramModels(model: BlockDiagramModel): BlockDiagramModel[] {
 
 /** Returns the render category for a modeled diagram object. */
 function getObjectKind(object: DiagramObject): string | null {
-  if (object instanceof DiagramBlock) return 'block';
+  if (object instanceof DiagramObject) return 'block';
   if (object instanceof DiagramClusterConstant) return 'cluster-constant';
   if (object instanceof DiagramScalarConstant) return 'scalar-constant';
   if (object instanceof DiagramFrontPanelTerminal) return 'front-panel-terminal';
@@ -113,7 +113,7 @@ describe('diagram render order', () => {
     expect(model.subDiagrams.every((subDiagram) => subDiagram instanceof DiagramObject)).toBe(true);
     expect(model.objects).toHaveLength(sourceElements.length);
     expect(model.objects.every(({ sourceNode }) => sourceNode instanceof HeapNodeBasicClass)).toBe(true);
-    expect(model.blocks).toEqual(inScopeObjects.filter((object) => object instanceof DiagramBlock));
+    expect(model.blocks).toEqual(inScopeObjects.filter((object) => object instanceof DiagramObject));
     expect(model.labels).toEqual(inScopeObjects.filter((object) => object instanceof DiagramLabel));
     expect(model.subDiagrams).toEqual(
       model.blocks
@@ -122,7 +122,7 @@ describe('diagram render order', () => {
     );
     expect(model.unmodeledElements).toEqual(
       model.objects
-        .filter((object) => object instanceof DiagramObjectGroup && object.children.length === 0)
+        .filter((object) => object instanceof DiagramObject && object.children.length === 0)
         .map(({ sourceNode }) => sourceNode),
     );
     expect(rootIndexes).toEqual([...rootIndexes].sort((left, right) => left - right));

@@ -4,25 +4,25 @@ import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeCompressedWireTable } from "../heap-storage/heap-node-compressed-wire-table";
 import { HeapNodeHelper } from "../heap-storage/heap-node-helper";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
-import { diagramBoundsFromRect, DiagramObject, DiagramPoint } from "./diagram-object";
+import { DiagramObject, Rectangle } from "./diagram-object";
 import { DiagramScalarConstant } from "./diagram-scalar-constant";
 
 export class DiagramWire extends DiagramObject {
   private static readonly logging = new Logger("DiagramWire");
 
-  public readonly routes: readonly (readonly DiagramPoint[])[];
+  public readonly routes: readonly (readonly Rectangle[])[];
   public readonly node: HeapNodeBasicClass;
 
   public constructor(node: HeapNodeBasicClass,
-    terminalPositions: ReadonlyMap<number, DiagramPoint>,
+    terminalPositions: ReadonlyMap<number, Rectangle>,
   ) {
     super(node);
     this.node = node;
     this.routes = this.getRoutes(terminalPositions);
   }
 
-  public static getTerminalPositions(elements: Iterable<HeapNode>): Map<number, DiagramPoint> {
-    const terminalPositions = new Map<number, DiagramPoint>();
+  public static getTerminalPositions(elements: Iterable<HeapNode>): Map<number, Rectangle> {
+    const terminalPositions = new Map<number, Rectangle>();
     for (const node of elements) {
       const boundsNode = node.findChildByTagName('bounds');
       const bounds = boundsNode instanceof HeapNodeRect
@@ -59,7 +59,7 @@ export class DiagramWire extends DiagramObject {
       for (const term of diagramTerms) {
         const isFrontPanelTerminal = HeapNodeBasicClass.getClassName(term) === 'fPTerm';
         const rect = DiagramWire.getTerminalBounds(term);
-        let point: DiagramPoint;
+        let point: Rectangle;
         if (rect instanceof HeapNodeRect) {
           point = {
             x: (isFrontPanelTerminal ? 0 : baseX) + offsetX + (rect.left + rect.right) / 2,
@@ -120,7 +120,7 @@ export class DiagramWire extends DiagramObject {
     return dcoBounds instanceof HeapNodeRect ? dcoBounds : null;
   }
 
-  private getRoutes(terminalPositions: ReadonlyMap<number, DiagramPoint>): DiagramPoint[][] {
+  private getRoutes(terminalPositions: ReadonlyMap<number, Rectangle>): Rectangle[][] {
     const termList = this.node.findChildByTagName('termList');
     const uids = (termList?.children ?? [])
       .map((term) => term.getUid())
@@ -147,7 +147,7 @@ export class DiagramWire extends DiagramObject {
       return [];
     }
     const sinks = sinkUids.map((uid) => terminalPositions.get(uid));
-    const resolvedSinks = sinks.filter((sink): sink is DiagramPoint => sink != null);
+    const resolvedSinks = sinks.filter((sink): sink is Rectangle => sink != null);
     const table = this.node.findChildByTagName('compressedWireTable');
     const decoded = table instanceof HeapNodeCompressedWireTable
       ? table.decode(source, resolvedSinks)
@@ -157,7 +157,7 @@ export class DiagramWire extends DiagramObject {
     );
   }
 
-  private static route(start: DiagramPoint, end: DiagramPoint): DiagramPoint[] {
+  private static route(start: Rectangle, end: Rectangle): Rectangle[] {
     if (start.x === end.x || start.y === end.y) {
       return [start, end];
     }
@@ -170,7 +170,7 @@ export class DiagramWire extends DiagramObject {
     ]);
   }
 
-  private static removeDuplicatePoints(points: DiagramPoint[]): DiagramPoint[] {
+  private static removeDuplicatePoints(points: Rectangle[]): Rectangle[] {
     return points.filter((point, index) =>
       index === 0 || point.x !== points[index - 1].x || point.y !== points[index - 1].y,
     );

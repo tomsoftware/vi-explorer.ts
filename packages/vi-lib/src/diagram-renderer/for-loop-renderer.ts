@@ -1,4 +1,4 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
+import { DiagramObject } from '../diagram-models/diagram-block';
 import { DiagramForLoop } from '../diagram-models/diagram-for-loop';
 import { svgElement, type SvgElementNode } from './svg-node';
 import { createStructureClipPath, structureBorder, structureTitle } from './structure-renderer-utils';
@@ -6,7 +6,7 @@ import type { SvgRenderContext } from './svg-render-context';
 
 export class ForLoopRenderer {
   public static render(
-    block: DiagramBlock,
+    block: DiagramObject,
     structure: DiagramForLoop,
     context: SvgRenderContext,
   ): SvgElementNode {

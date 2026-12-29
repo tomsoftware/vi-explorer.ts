@@ -3,25 +3,25 @@ import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { HeapNodeRect } from '../heap-storage/heap-node-rect';
 import { BaseSubDiagram } from './base-sub-diagram';
-import { DiagramBlock } from './diagram-block';
+import { DiagramObject } from './diagram-block';
 import { DiagramStructureBlock } from './diagram-structure-block';
 import { DiagramWire } from './diagram-wire';
-import { diagramBoundsFromRect, DiagramPoint } from './diagram-object';
+import { Rectangle } from './diagram-object';
 import type { DiagramObjectBuildContext } from './diagram-object-factory';
 import type { BlockDiagramModel } from './block-diagram-model';
 import { HeapNodeHelper } from '../heap-storage/heap-node-helper';
 
 /** A flat sequence displays all its frames side by side. */
 export class DiagramFlatSequence extends BaseSubDiagram {
-  public readonly frameOffsets: DiagramPoint[];
+  public readonly frameOffsets: Rectangle[];
 
   public static fromHeapNode(
     node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
   ): DiagramStructureBlock | null {
     const sequenceList = node.findChildByTagName('sequenceList');
-    const bounds = DiagramBlock.getRenderableBounds(node);
-    if (!(sequenceList instanceof HeapNodeBasicList) || bounds == null) {
+
+    if (!(sequenceList instanceof HeapNodeBasicList)) {
       return null;
     }
 
@@ -46,10 +46,10 @@ export class DiagramFlatSequence extends BaseSubDiagram {
       DiagramFlatSequence.getSequenceFrameTerminalPositions,
     );
     const subDiagram = new DiagramFlatSequence(node, frameNodes, frames);
-    return new DiagramStructureBlock(node, [], subDiagram, bounds);
+    return new DiagramStructureBlock(node, [], subDiagram);
   }
 
-  public static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, DiagramPoint> {
+  public static getSequenceFrameTerminalPositions(frameNode: HeapNode): Map<number, Rectangle> {
     const boundsNode = frameNode.findChildByTagName('bounds');
     const bounds = boundsNode instanceof HeapNodeRect
       ? diagramBoundsFromRect(boundsNode)

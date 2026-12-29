@@ -1,4 +1,4 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
+import { DiagramPrimitive } from '../diagram-models/diagram-primitive';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
 
 const SYMBOL_BY_RESOURCE_ID = new Map<number, { name: string; symbol: string }>([
@@ -9,11 +9,8 @@ const SYMBOL_BY_RESOURCE_ID = new Map<number, { name: string; symbol: string }>(
 ]);
 
 export class PlusMinusPrimitiveRenderer {
-  public static render(block: DiagramBlock): SvgElementNode | null {
-    if (block.className !== 'prim' || block.primResId == null) {
-      return null;
-    }
-
+  
+  public static render(block: DiagramPrimitive): SvgElementNode | null {
     const primitive = SYMBOL_BY_RESOURCE_ID.get(block.primResId);
     if (primitive == null) {
       return null;
