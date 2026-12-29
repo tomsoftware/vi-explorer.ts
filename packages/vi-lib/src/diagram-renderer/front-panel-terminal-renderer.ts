@@ -1,8 +1,16 @@
 import { DiagramFrontPanelTerminal } from '../diagram-models/diagram-front-panel-terminal';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
+import type { SvgRenderContext } from './svg-render-context';
 
 export class FrontPanelTerminalRenderer {
-  public static render(terminal: DiagramFrontPanelTerminal): SvgElementNode {
+  public static readonly objectClass = 'front-panel-terminal';
+
+  public static render(object: DiagramObject, _context: SvgRenderContext): SvgElementNode {
+    if (!(object instanceof DiagramFrontPanelTerminal)) {
+      throw new Error('FrontPanelTerminalRenderer requires a DiagramFrontPanelTerminal');
+    }
+    const terminal = object;
     const { bounds, isIndicator, label, labelBounds } = terminal;
     const width = bounds.right - bounds.left;
     const height = bounds.bottom - bounds.top;

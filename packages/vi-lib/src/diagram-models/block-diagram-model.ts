@@ -1,17 +1,13 @@
 import { HeapNode } from '../heap-storage/heap-node';
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { DiagramObject } from './diagram-object';
-import { DiagramClusterConstant } from './diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from './diagram-front-panel-terminal';
-import { DiagramLabel } from './diagram-label';
 import { Rectangle } from '../heap-storage/rectangle';
 import { Point } from '../heap-storage/point';
-import { DiagramScalarConstant } from './diagram-scalar-constant';
 import { DiagramWire } from './diagram-wire';
-import { DFDS } from '../container/dfds';
-import { BaseSubDiagram } from './base-sub-diagram';
-import { DiagramFlatSequence } from './diagram-flat-sequence';
 import { DiagramStructureBlock } from './diagram-structure-block';
+import { DiagramFlatSequence } from './diagram-flat-sequence';
+import { DFDS } from '../container/dfds';
 import { DiagramObjectFactory, type DiagramObjectBuildContext } from './diagram-object-factory';
 import { HeapNodeBasicList } from '../heap-storage/heap-node-basic-list';
 import { HeapNodeRect } from '../heap-storage/heap-node-rect';
@@ -56,81 +52,8 @@ export class BlockDiagramModel {
       node,
       objects,
       externalTerminalPositions,
-      this.subDiagrams,
     );
     this.extent = BlockDiagramModel.getExtent(this.objects, this.wires);
-  }
-
-  /** Returns all block objects in the diagram tree. */
-  public get blocks(): readonly DiagramObject[] {
-    return this.getObjects(
-      (object): object is DiagramObject => object instanceof DiagramObject,
-    );
-  }
-
-  /** Returns all cluster constants in the diagram tree. */
-  public get clusterConstants(): readonly DiagramClusterConstant[] {
-    return this.getObjects(
-      (object): object is DiagramClusterConstant => object instanceof DiagramClusterConstant,
-    );
-  }
-
-  /** Returns all scalar constants in the diagram tree. */
-  public get scalarConstants(): readonly DiagramScalarConstant[] {
-    return this.getObjects(
-      (object): object is DiagramScalarConstant => object instanceof DiagramScalarConstant,
-    );
-  }
-
-  /** Returns all front-panel terminals in the diagram tree. */
-  public get frontPanelTerminals(): readonly DiagramFrontPanelTerminal[] {
-    return this.getObjects(
-      (object): object is DiagramFrontPanelTerminal => object instanceof DiagramFrontPanelTerminal,
-    );
-  }
-
-  /** Returns all labels in the diagram tree. */
-  public get labels(): readonly DiagramLabel[] {
-    return this.getObjects(
-      (object): object is DiagramLabel => object instanceof DiagramLabel,
-    );
-  }
-
-  /** Returns all nested subdiagrams in the diagram tree. */
-  public get subDiagrams(): readonly BaseSubDiagram[] {
-    const subDiagrams: BaseSubDiagram[] = [];
-    for (const object of this.getObjects(
-      (candidate): candidate is DiagramStructureBlock => candidate instanceof DiagramStructureBlock,
-    )) {
-      subDiagrams.push(object.subDiagram);
-    }
-    return subDiagrams;
-  }
-
-  /** Returns source nodes for unmodeled, empty root objects. */
-  public get unmodeledElements(): readonly HeapNode[] {
-    const nodes: HeapNode[] = [];
-    for (const object of this.objects) {
-      if (object.constructor === DiagramObject && object.children.length === 0) {
-        nodes.push(object.sourceNode);
-      }
-    }
-    return nodes;
-  }
-
-  /** Selects objects of a requested model type while preserving tree order. */
-  private getObjects<T extends DiagramObject>(
-    isObjectType: (object: DiagramObject) => object is T,
-  ): T[] {
-    const objects: T[] = [];
-    for (const root of this.objects) {
-      for (const object of root.walk()) {
-        if (isObjectType(object)) {
-          objects.push(object);
-        }
-      }
-    }
-    return objects;
   }
 
   /** Creates a diagram model from a parsed heap tree, when one is present. */
@@ -220,7 +143,6 @@ export class BlockDiagramModel {
     diagram: HeapNodeBasicClass,
     objects: readonly DiagramObject[],
     externalTerminalPositions: ReadonlyMap<number, Point>,
-    subDiagrams: readonly BaseSubDiagram[],
   ): DiagramWire[] {
     const terminalPositions = new Map(externalTerminalPositions);
     for (const object of objects) {
@@ -228,7 +150,12 @@ export class BlockDiagramModel {
         terminalPositions.set(uid, point);
       }
     }
-    for (const subDiagram of subDiagrams) {
+    const diagramObjects = objects.flatMap((object) => [...object.walk()]);
+    for (const object of diagramObjects) {
+      if (!(object instanceof DiagramStructureBlock)) {
+        continue;
+      }
+      const subDiagram = object.subDiagram;
       if (!(subDiagram instanceof DiagramFlatSequence)) {
         continue;
       }

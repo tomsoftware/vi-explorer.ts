@@ -1,8 +1,16 @@
 import { DiagramScalarConstant } from '../diagram-models/diagram-scalar-constant';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
+import type { SvgRenderContext } from './svg-render-context';
 
 export class ScalarConstantRenderer {
-  public static render(constant: DiagramScalarConstant): SvgElementNode {
+  public static readonly objectClass = 'scalar-constant';
+
+  public static render(object: DiagramObject, _context: SvgRenderContext): SvgElementNode {
+    if (!(object instanceof DiagramScalarConstant)) {
+      throw new Error('ScalarConstantRenderer requires a DiagramScalarConstant');
+    }
+    const constant = object;
     const { bounds, kind, valueText } = constant;
     const width = Math.max(1, bounds.right - bounds.left);
     const height = Math.max(1, bounds.bottom - bounds.top);

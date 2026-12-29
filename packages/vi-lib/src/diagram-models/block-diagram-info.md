@@ -17,8 +17,8 @@ This note describes the TypeScript path from the LabVIEW heap to SVG and the con
 - The heap tree remains the source of truth. `DiagramObject.sourceNode` preserves provenance; model objects derive render data without cloning the heap payload or duplicating the full heap tree.
 - Visit every direct entry of the diagram's `zPlaneList` in heap order. Each entry becomes one root in `BlockDiagramModel.objects`; `nodeList` is used to resolve links, not to discover additional render objects. Do not discover visual objects by recursively scanning heap descendants.
 - Class-name dispatch in `DiagramObjectFactory` uses `knownTypes`; `DiagramCaseStructure`, `DiagramForLoop`, and `DiagramFlatSequence` each resolve their own explicit child list. Unknown entries fall back to a `DiagramObject`.
-- Empty groups are exposed through `unmodeledElements` and marked in the SVG with `data-unmodeled="true"`.
-- The object tree is authoritative. Typed getters such as `blocks`, `labels`, and `subDiagrams` are recomputed from it when requested; no flattened object lists or typed projections are cached.
+- The object tree is authoritative. Consumers that need a typed projection can walk `BlockDiagramModel.objects`; the model does not expose redundant flattened getters.
+- Empty fallback objects are marked in the SVG with `data-unmodeled="true"`.
 - `BlockDiagramModel` resolves each direct `zPlaneList` entry with `DiagramObjectFactory`; the factory dispatches known class names through a creator map. Each concrete structure model is responsible for resolving its own frames.
 - SVG paint order follows object-tree order. Do not regroup blocks, constants, terminals, or labels into separate drawing passes: overlaps depend on order.
 - Nested frames are separate diagram scopes. A structure owns its subdiagram, but frame objects belong to their own `BlockDiagramModel`; traversals for the parent must not descend through `diagramList`, `sequenceList`, or a nested `diag`.

@@ -7,10 +7,11 @@ import { DiagramStructureBlock } from '../diagram-models/diagram-structure-block
 import { CaseStructureRenderer } from './case-structure-renderer';
 import { FlatSequenceRenderer } from './flat-sequence-renderer';
 import { ForLoopRenderer } from './for-loop-renderer';
-import { PlusMinusPrimitiveRenderer } from './plus-minus-primitive-renderer';
+import { PrimitiveRenderer } from './primitive-renderer';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
-import type { SvgRenderContext } from './svg-render-context';
 
+import type { SvgRenderContext } from './svg-render-context';
+    /*
 export class BlockRenderer {
   public static render(
     block: DiagramObject,
@@ -19,7 +20,7 @@ export class BlockRenderer {
     const structure = block instanceof DiagramStructureBlock ? block.subDiagram : null;
 
 
-    /*
+
     const { bounds, className, label } = block;
     const width = Math.max(1, bounds.right - bounds.left);
     const height = Math.max(1, bounds.bottom - bounds.top);
@@ -45,8 +46,10 @@ export class BlockRenderer {
         fill: '#202124',
       }, [svgText(label || className)]),
     ]);
-    */
+
 
     return null;
   }
 }
+
+*/

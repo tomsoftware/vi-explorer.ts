@@ -1,15 +1,22 @@
 import { DiagramFlatSequence } from '../diagram-models/diagram-flat-sequence';
+import { DiagramStructureBlock } from '../diagram-models/diagram-structure-block';
 import { svgElement, type SvgElementNode, type SvgNode } from './svg-node';
 import { createStructureClipPath, structureBorder, structureTitle } from './structure-renderer-utils';
 import type { SvgRenderContext } from './svg-render-context';
 import { DiagramObject } from '../diagram-models/diagram-object';
 
 export class FlatSequenceRenderer {
-  public static render(
-    block: DiagramObject,
-    structure: DiagramFlatSequence,
-    context: SvgRenderContext,
-  ): SvgElementNode {
+  public static readonly objectClass = 'block';
+
+  public static render(object: DiagramObject, context: SvgRenderContext): SvgElementNode {
+    if (!(object instanceof DiagramStructureBlock)) {
+      throw new Error('FlatSequenceRenderer requires a DiagramStructureBlock');
+    }
+    const block = object;
+    const structure = block.subDiagram;
+    if (!(structure instanceof DiagramFlatSequence)) {
+      throw new Error('FlatSequenceRenderer requires a DiagramFlatSequence');
+    }
     const { bounds } = block;
     const width = Math.max(1, bounds.right - bounds.left);
     const height = Math.max(1, bounds.bottom - bounds.top);

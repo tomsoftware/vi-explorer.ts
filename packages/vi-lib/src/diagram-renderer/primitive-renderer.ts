@@ -1,5 +1,7 @@
 import { DiagramPrimitive } from '../diagram-models/diagram-primitive';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
+import type { SvgRenderContext } from './svg-render-context';
 
 const SYMBOL_BY_RESOURCE_ID = new Map<number, { name: string; symbol: string }>([
   [1050, { name: 'add', symbol: '+' }],
@@ -8,9 +10,14 @@ const SYMBOL_BY_RESOURCE_ID = new Map<number, { name: string; symbol: string }>(
   [3916, { name: 'subtract', symbol: '-' }],
 ]);
 
-export class PlusMinusPrimitiveRenderer {
-  
-  public static render(block: DiagramPrimitive): SvgElementNode | null {
+export class PrimitiveRenderer {
+  public static readonly objectClass = 'block';
+
+  public static render(object: DiagramObject, _context: SvgRenderContext): SvgElementNode | null {
+    if (!(object instanceof DiagramPrimitive)) {
+      throw new Error('PrimitiveRenderer requires a DiagramPrimitive');
+    }
+    const block = object;
     const primitive = SYMBOL_BY_RESOURCE_ID.get(block.primResId);
     if (primitive == null) {
       return null;
