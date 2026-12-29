@@ -11,6 +11,8 @@ import { DiagramScalarConstant } from './diagram-scalar-constant';
 import type { DFDS } from '../container/dfds';
 import type { BlockDiagramModel } from './block-diagram-model';
 import { DiagramPrimitive } from './diagram-primitive';
+import { Logger } from '@tomsoftware/logger';
+import { DiagramUnknown } from './diagram-unknown';
 
 export interface DiagramObjectBuildContext {
   readonly dfds: DFDS | null;
@@ -30,6 +32,8 @@ type DiagramObjectCreator = (
 ) => DiagramObject | null;
 
 export class DiagramObjectFactory {
+  private static readonly logging = new Logger('DiagramObjectFactory');
+
   private static readonly knownTypes = new Map<string, DiagramObjectCreator>([
     ['label', (node) => DiagramLabel.fromHeapNode(node)],
     ['fPTerm', (node, context) => DiagramFrontPanelTerminal.fromHeapNode(node, context.indicatorUids)],
@@ -37,7 +41,6 @@ export class DiagramObjectFactory {
       DiagramClusterConstant.fromHeapNode(node, origin)
         ?? DiagramScalarConstant.fromHeapNode(node, origin, context.dfds)],
     ['prim', (node) => DiagramPrimitive.fromHeapNode(node)],
-    ['mux', (node) => DiagramObject.fallbackFromHeapNode(node)],
     ['select', (node, context) => DiagramCaseStructure.fromHeapNode(node, context)],
     ['forLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
     ['whileLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
@@ -49,9 +52,12 @@ export class DiagramObjectFactory {
     node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
     origin: Point,
-  ): DiagramObject {
+  ): DiagramObject | null {
     const creator = this.knownTypes.get(node.className ?? '');
-    return creator?.(node, context, origin)
-      ?? DiagramObject.fallbackFromHeapNode(node);
+    if (creator == null) {
+      DiagramObjectFactory.logging.warn(`No diagram model for node class "${node.className}"`);
+      return new DiagramUnknown(node);
+    }
+    return creator(node, context, origin);
   }
 }

@@ -41,11 +41,17 @@ export class BlockDiagramModel {
     const objects: DiagramObject[] = [];
     for (const entry of zPlaneList?.children ?? []) {
       const element = BlockDiagramModel.resolveZPlaneEntry(entry, linkedNodes);
-      objects.push(DiagramObjectFactory.create(
+      const diagramObject = DiagramObjectFactory.create(
         element,
         buildContext,
         BlockDiagramModel.getElementOrigin(element),
-      ));
+      );
+
+      if (diagramObject == null) {
+        continue;
+      }
+
+      objects.push(diagramObject);
     }
     this.objects = objects;
     this.wires = BlockDiagramModel.getWires(

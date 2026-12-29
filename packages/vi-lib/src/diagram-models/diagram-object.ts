@@ -90,10 +90,6 @@ export class DiagramObject {
     }
   }
 
-  public static fallbackFromHeapNode(node: HeapNodeBasicClass): DiagramObject {
-    return new DiagramObject(node);
-  }
-
   private static boundsFromNode(sourceNode: HeapNodeBasicClass): Rectangle {
     const boundsNode = sourceNode.findChildByTagName('bounds');
     if (boundsNode instanceof HeapNodeRect) {
