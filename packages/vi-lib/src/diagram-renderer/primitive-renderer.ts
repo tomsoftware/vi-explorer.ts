@@ -1,5 +1,8 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
+import { DiagramPrimitive } from '../diagram-models/diagram-primitive';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
+import type { SvgRenderContext } from './svg-render-context';
+import { Logger } from '@tomsoftware/logger';
 
 const SYMBOL_BY_RESOURCE_ID = new Map<number, { name: string; symbol: string }>([
   [1050, { name: 'add', symbol: '+' }],
@@ -8,14 +11,18 @@ const SYMBOL_BY_RESOURCE_ID = new Map<number, { name: string; symbol: string }>(
   [3916, { name: 'subtract', symbol: '-' }],
 ]);
 
-export class PlusMinusPrimitiveRenderer {
-  public static render(block: DiagramBlock): SvgElementNode | null {
-    if (block.className !== 'prim' || block.primResId == null) {
-      return null;
-    }
+export class PrimitiveRenderer {
+  private static readonly logging = new Logger('PrimitiveRenderer');
+  public static readonly objectClass = 'block';
 
+  public static render(object: DiagramObject, _context: SvgRenderContext): SvgElementNode | null {
+    if (!(object instanceof DiagramPrimitive)) {
+      throw new Error('PrimitiveRenderer requires a DiagramPrimitive');
+    }
+    const block = object;
     const primitive = SYMBOL_BY_RESOURCE_ID.get(block.primResId);
     if (primitive == null) {
+      PrimitiveRenderer.logging.warn(`No symbol for primitive resource ID ${block.primResId}`);
       return null;
     }
 

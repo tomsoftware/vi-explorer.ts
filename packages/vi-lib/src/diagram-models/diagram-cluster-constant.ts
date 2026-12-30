@@ -3,36 +3,39 @@ import { HeapNodeBasicClass } from "../heap-storage/heap-node-basic-class";
 import { HeapNodeRect } from "../heap-storage/heap-node-rect";
 import { HeapNodeString } from "../heap-storage/heap-node-string";
 import { HeapNodeStdInt } from "../heap-storage/heap-node-std-int";
-import { diagramBoundsFromRect, DiagramBounds, DiagramObject } from "./diagram-object";
+import { DiagramObject } from "./diagram-object";
+import { Rectangle } from "../heap-storage/rectangle";
+import { Point } from "../heap-storage/point";
 
 export interface DiagramClusterField {
-  readonly bounds: DiagramBounds;
+  readonly bounds: Rectangle;
   readonly label: string;
 }
 
 export class DiagramClusterConstant extends DiagramObject {
-  public readonly bounds: DiagramBounds;
   public readonly fields: DiagramClusterField[];
   public readonly collapsed: boolean;
 
   private constructor(
     public readonly node: HeapNodeBasicClass,
     public readonly displayNode: HeapNodeBasicClass,
-    origin: { x: number; y: number },
   ) {
-    super(node);
     const localBounds = DiagramClusterConstant.readOwnBounds(displayNode);
     if (localBounds == null) {
       throw new Error('Cluster constant display node has no bounds');
     }
-    this.bounds = DiagramClusterConstant.translate(localBounds, origin);
+    super(node, null, [], Point.zero, localBounds);
     this.collapsed = DiagramClusterConstant.isCollapsed(displayNode);
-    this.fields = this.collapsed ? [] : DiagramClusterConstant.readFields(displayNode, localBounds, origin);
+    this.fields = this.collapsed ? [] : DiagramClusterConstant.readFields(displayNode, localBounds);
+  }
+
+  public override getTerminalPositions(): Map<number, Point> {
+    const uid = this.sourceNode.getUid();
+    return uid == null ? new Map() : new Map([[uid, this.bounds.center]]);
   }
 
   public static fromHeapNode(
     node: HeapNodeBasicClass,
-    origin: { x: number; y: number },
   ): DiagramClusterConstant | null {
     if (HeapNodeBasicClass.getClassName(node) !== 'term') {
       return null;
@@ -47,7 +50,7 @@ export class DiagramClusterConstant extends DiagramObject {
       return null;
     }
 
-    return new DiagramClusterConstant(node, displayNode, origin);
+    return new DiagramClusterConstant(node, displayNode);
   }
 
   /** Finds the direct DCO when it represents a cluster constant. */
@@ -60,8 +63,7 @@ export class DiagramClusterConstant extends DiagramObject {
 
   private static readFields(
     cluster: HeapNode,
-    clusterBounds: DiagramBounds,
-    origin: { x: number; y: number },
+    clusterBounds: Rectangle,
   ): DiagramClusterField[] {
     const pane = cluster.children.find((child) => child.tagName === 'paneHierarchy');
     const fieldList = pane?.children.find((child) => child.tagName === 'zPlaneList');
@@ -70,7 +72,7 @@ export class DiagramClusterConstant extends DiagramObject {
         const bounds = this.readOwnBounds(field);
         return bounds == null ? null : { field, bounds };
       })
-      .filter((entry): entry is { field: HeapNode; bounds: DiagramBounds } => entry != null);
+      .filter((entry): entry is { field: HeapNode; bounds: Rectangle } => entry != null);
 
     if (fields.length === 0) {
       return [];
@@ -110,12 +112,12 @@ export class DiagramClusterConstant extends DiagramObject {
       (target.bottom - target.top) / fieldHeight,
     );
     return fields.map(({ field, bounds }) => ({
-      bounds: {
-        left: origin.x + target.left + (bounds.left - minLeft) * scale,
-        top: origin.y + target.top + (bounds.top - minTop) * scale,
-        right: origin.x + target.left + (bounds.right - minLeft) * scale,
-        bottom: origin.y + target.top + (bounds.bottom - minTop) * scale,
-      },
+      bounds: Rectangle.fromBounds(
+        target.top + (bounds.top - minTop) * scale,
+        target.left + (bounds.left - minLeft) * scale,
+        target.top + (bounds.bottom - minTop) * scale,
+        target.left + (bounds.right - minLeft) * scale,
+      ),
       label: this.readFieldLabel(field),
     }));
   }
@@ -138,23 +140,12 @@ export class DiagramClusterConstant extends DiagramObject {
     return flags instanceof HeapNodeStdInt && (flags.value & 0x10000000) !== 0;
   }
 
-  private static readOwnBounds(node: HeapNode): DiagramBounds | null {
+  private static readOwnBounds(node: HeapNode): Rectangle | null {
     const rect = node.findChildByTagName('bounds');
     if (rect instanceof HeapNodeRect) {
-      return diagramBoundsFromRect(rect);
+      return rect.rect;
     }
     return null;
   }
 
-  private static translate(
-    bounds: DiagramBounds,
-    origin: { x: number; y: number },
-  ): DiagramBounds {
-    return {
-      left: bounds.left + origin.x,
-      top: bounds.top + origin.y,
-      right: bounds.right + origin.x,
-      bottom: bounds.bottom + origin.y,
-    };
-  }
 }

@@ -1,10 +1,10 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
-import { DiagramBounds } from '../diagram-models/diagram-object';
+import { DiagramObject } from '../diagram-models/diagram-object';
+import { Rectangle } from '../heap-storage/rectangle';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
 import type { SvgRenderContext } from './svg-render-context';
 
 export function createStructureClipPath(
-  bounds: DiagramBounds,
+  bounds: Rectangle,
   width: number,
   height: number,
   context: SvgRenderContext,
@@ -22,13 +22,13 @@ export function createStructureClipPath(
   return structureId;
 }
 
-export function structureTitle(block: DiagramBlock): SvgElementNode {
+export function structureTitle(block: DiagramObject): SvgElementNode {
   return svgElement('title', {}, [
     svgText(`${block.className}${block.label ? `: ${block.label}` : ''}`),
   ]);
 }
 
-export function structureBorder(block: DiagramBlock): SvgElementNode {
+export function structureBorder(block: DiagramObject): SvgElementNode {
   const { bounds } = block;
   return svgElement('rect', {
     x: bounds.left,

@@ -1,8 +1,16 @@
 import { DiagramClusterConstant } from '../diagram-models/diagram-cluster-constant';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
+import type { SvgRenderContext } from './svg-render-context';
 
 export class ClusterConstantRenderer {
-  public static render(constant: DiagramClusterConstant): SvgElementNode {
+  public static readonly objectClass = 'cluster-constant';
+
+  public static render(object: DiagramObject, _context: SvgRenderContext): SvgElementNode {
+    if (!(object instanceof DiagramClusterConstant)) {
+      throw new Error('ClusterConstantRenderer requires a DiagramClusterConstant');
+    }
+    const constant = object;
     const { bounds, fields, collapsed } = constant;
     const width = bounds.right - bounds.left;
     const height = bounds.bottom - bounds.top;

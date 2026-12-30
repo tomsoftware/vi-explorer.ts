@@ -1,15 +1,22 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
+import { DiagramObject } from '../diagram-models/diagram-object';
+import { DiagramStructureBlock } from '../diagram-models/diagram-structure-block';
 import { DiagramForLoop } from '../diagram-models/diagram-for-loop';
 import { svgElement, type SvgElementNode } from './svg-node';
 import { createStructureClipPath, structureBorder, structureTitle } from './structure-renderer-utils';
 import type { SvgRenderContext } from './svg-render-context';
 
 export class ForLoopRenderer {
-  public static render(
-    block: DiagramBlock,
-    structure: DiagramForLoop,
-    context: SvgRenderContext,
-  ): SvgElementNode {
+  public static readonly objectClass = 'block';
+
+  public static render(object: DiagramObject, context: SvgRenderContext): SvgElementNode {
+    if (!(object instanceof DiagramStructureBlock)) {
+      throw new Error('ForLoopRenderer requires a DiagramStructureBlock');
+    }
+    const block = object;
+    const structure = block.subDiagram;
+    if (!(structure instanceof DiagramForLoop)) {
+      throw new Error('ForLoopRenderer requires a DiagramForLoop');
+    }
     const { bounds } = block;
     const width = Math.max(1, bounds.right - bounds.left);
     const height = Math.max(1, bounds.bottom - bounds.top);

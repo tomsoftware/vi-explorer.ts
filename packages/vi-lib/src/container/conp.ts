@@ -1,5 +1,3 @@
-import { Logger } from '@tomsoftware/logger';
-import { ViDataReader } from '../vi-data-reader';
 import { ConnectorPanelBase } from './connector-panel-base';
 
 /**

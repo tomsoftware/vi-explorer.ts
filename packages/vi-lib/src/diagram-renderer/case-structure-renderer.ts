@@ -1,15 +1,22 @@
-import { DiagramBlock } from '../diagram-models/diagram-block';
+import { DiagramObject } from '../diagram-models/diagram-object';
 import { DiagramCaseStructure } from '../diagram-models/diagram-case-structure';
+import { DiagramStructureBlock } from '../diagram-models/diagram-structure-block';
 import { svgElement, svgText, type SvgElementNode } from './svg-node';
 import { createStructureClipPath, structureBorder, structureTitle } from './structure-renderer-utils';
 import type { SvgRenderContext } from './svg-render-context';
 
 export class CaseStructureRenderer {
-  public static render(
-    block: DiagramBlock,
-    structure: DiagramCaseStructure,
-    context: SvgRenderContext,
-  ): SvgElementNode {
+  public static readonly objectClass = 'block';
+
+  public static render(object: DiagramObject, context: SvgRenderContext): SvgElementNode {
+    if (!(object instanceof DiagramStructureBlock)) {
+      throw new Error('CaseStructureRenderer requires a DiagramStructureBlock');
+    }
+    const block = object;
+    const structure = block.subDiagram;
+    if (!(structure instanceof DiagramCaseStructure)) {
+      throw new Error('CaseStructureRenderer requires a DiagramCaseStructure');
+    }
     const { bounds } = block;
     const width = Math.max(1, bounds.right - bounds.left);
     const height = Math.max(1, bounds.bottom - bounds.top);

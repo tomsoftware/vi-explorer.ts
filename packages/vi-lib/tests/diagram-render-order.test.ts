@@ -3,17 +3,19 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BufferedFile } from '@tomsoftware/virtual-fs';
 import { BlockDiagramModel } from '../src/diagram-models/block-diagram-model';
-import { DiagramBlock } from '../src/diagram-models/diagram-block';
+import { DiagramObject } from '../src/diagram-models/diagram-object';
 import { DiagramClusterConstant } from '../src/diagram-models/diagram-cluster-constant';
 import { DiagramFrontPanelTerminal } from '../src/diagram-models/diagram-front-panel-terminal';
 import { DiagramLabel } from '../src/diagram-models/diagram-label';
-import { DiagramObject, DiagramObjectGroup } from '../src/diagram-models/diagram-object';
 import { DiagramScalarConstant } from '../src/diagram-models/diagram-scalar-constant';
+import { DiagramPrimitive } from '../src/diagram-models/diagram-primitive';
 import { DiagramStructureBlock } from '../src/diagram-models/diagram-structure-block';
+import { DiagramUnknown } from '../src/diagram-models/diagram-unknown';
 import { DiagramSvgRenderer } from '../src/diagram-renderer/diagram-svg-renderer';
 import { ViBlockDiagram } from '../src/vi-block-diagram';
 import { ViFile } from '../src/vi-file';
 import { HeapNodeBasicClass } from '../src/heap-storage/heap-node-basic-class';
+import { Rectangle } from '../src/heap-storage/rectangle';
 
 const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi_bin2.vi', import.meta.url));
 
@@ -21,15 +23,21 @@ const fixturePath = fileURLToPath(new URL('../../../public/test-files/86_test-vi
 function getDiagramModels(model: BlockDiagramModel): BlockDiagramModel[] {
   return [
     model,
-    ...model.subDiagrams.flatMap((subDiagram) =>
+    ...getSubDiagrams(model).flatMap((subDiagram) =>
       subDiagram.frames.flatMap(getDiagramModels),
     ),
   ];
 }
 
+function getSubDiagrams(model: BlockDiagramModel): DiagramStructureBlock['subDiagram'][] {
+  return model.objects
+    .flatMap((object) => [...object.walk()])
+    .filter((object): object is DiagramStructureBlock => object instanceof DiagramStructureBlock)
+    .map((object) => object.subDiagram);
+}
+
 /** Returns the render category for a modeled diagram object. */
 function getObjectKind(object: DiagramObject): string | null {
-  if (object instanceof DiagramBlock) return 'block';
   if (object instanceof DiagramClusterConstant) return 'cluster-constant';
   if (object instanceof DiagramScalarConstant) return 'scalar-constant';
   if (object instanceof DiagramFrontPanelTerminal) return 'front-panel-terminal';
@@ -84,19 +92,22 @@ describe('diagram render order', () => {
       }
       return sourceIndex;
     });
+    const inScopeObjects = model.objects.flatMap((object) => [...object.walk()]);
+    const frontPanelTerminals = inScopeObjects.filter(
+      (object): object is DiagramFrontPanelTerminal => object instanceof DiagramFrontPanelTerminal,
+    );
+    const subDiagrams = getSubDiagrams(model);
     const frontPanelTerminalUids = new Set(
-      model.frontPanelTerminals.map(({ sourceNode }) => sourceNode.getUid()),
+      frontPanelTerminals.map(({ sourceNode }) => sourceNode.getUid()),
     );
     const signalCount = model.node.findChildByTagName('signalList')?.children.filter(
       (signal) => signal instanceof HeapNodeBasicClass && signal.matchesClassName('signal'),
     ).length ?? 0;
-    const inScopeObjects = model.objects.flatMap((object) => [...object.walk()]);
-
     const renderableObjects = getRenderedObjects(model);
 
     expect(renderableObjects.length).toBeGreaterThan(0);
     expect(new Set(renderableObjects.map((object) => getObjectKind(object))).size).toBeGreaterThan(1);
-    expect(model.frontPanelTerminals.length).toBeGreaterThan(0);
+    expect(frontPanelTerminals.length).toBeGreaterThan(0);
     expect(model.objects.filter((object) => object instanceof DiagramClusterConstant)).toHaveLength(2);
     expect(model.objects.filter(
       (object) => object instanceof DiagramScalarConstant && object.kind === 'string',
@@ -108,29 +119,38 @@ describe('diagram render order', () => {
       && frontPanelTerminalUids.has(entry.getUid()),
     )).toBe(true);
     expect(model.wires).toHaveLength(signalCount);
-    expect(model.subDiagrams.length).toBeGreaterThan(0);
-    expect(model.blocks.filter((block) => block.className === 'mux')).toHaveLength(2);
-    expect(model.subDiagrams.every((subDiagram) => subDiagram instanceof DiagramObject)).toBe(true);
+    expect(subDiagrams.length).toBeGreaterThan(0);
+    expect(inScopeObjects.filter((object) => object.className === 'mux')).toHaveLength(2);
     expect(model.objects).toHaveLength(sourceElements.length);
     expect(model.objects.every(({ sourceNode }) => sourceNode instanceof HeapNodeBasicClass)).toBe(true);
-    expect(model.blocks).toEqual(inScopeObjects.filter((object) => object instanceof DiagramBlock));
-    expect(model.labels).toEqual(inScopeObjects.filter((object) => object instanceof DiagramLabel));
-    expect(model.subDiagrams).toEqual(
-      model.blocks
-        .filter((block): block is DiagramStructureBlock => block instanceof DiagramStructureBlock)
-        .map((block) => block.subDiagram),
+    expect(inScopeObjects.every((object) => object instanceof DiagramObject)).toBe(true);
+    expect(model.objects.every((object) =>
+      object.relativeBounds instanceof Rectangle && object.bounds instanceof Rectangle,
+    )).toBe(true);
+    const primitives = inScopeObjects.filter(
+      (object): object is DiagramPrimitive => object instanceof DiagramPrimitive,
     );
-    expect(model.unmodeledElements).toEqual(
-      model.objects
-        .filter((object) => object instanceof DiagramObjectGroup && object.children.length === 0)
-        .map(({ sourceNode }) => sourceNode),
-    );
+    expect(primitives.length).toBeGreaterThan(0);
+    for (const primitive of primitives) {
+      const termList = primitive.sourceNode.findChildByTagName('termList');
+      const directTermUids = (termList?.children ?? [])
+        .filter((term) => term instanceof HeapNodeBasicClass && term.matchesClassName('term'))
+        .map((term) => term.getUid())
+        .filter((uid): uid is number => uid != null);
+      const terminalPositions = primitive.getTerminalPositions();
+      expect(directTermUids.every((uid) => terminalPositions.has(uid))).toBe(true);
+    }
+    expect(model.wires.every((wire) => wire.routes.every((route) => route.length >= 2))).toBe(true);
     expect(rootIndexes).toEqual([...rootIndexes].sort((left, right) => left - right));
 
     const svg = DiagramSvgRenderer.renderModel(model);
     const allDiagramModels = getDiagramModels(model);
     expect(svg.match(/data-unmodeled="true"/g)?.length ?? 0).toBe(
-      allDiagramModels.reduce((count, diagramModel) => count + diagramModel.unmodeledElements.length, 0),
+      allDiagramModels.reduce((count, diagramModel) =>
+        count + diagramModel.objects.filter(
+          (object) => object instanceof DiagramUnknown && object.children.length === 0,
+        ).length,
+      0),
     );
     let searchOffset = 0;
     for (const object of renderableObjects) {

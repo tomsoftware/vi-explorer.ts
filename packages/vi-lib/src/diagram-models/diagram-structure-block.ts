@@ -1,16 +1,17 @@
 import { HeapNodeBasicClass } from '../heap-storage/heap-node-basic-class';
 import { BaseSubDiagram } from './base-sub-diagram';
-import { DiagramBlock } from './diagram-block';
 import { DiagramObject } from './diagram-object';
+import { Rectangle } from '../heap-storage/rectangle';
+import { Point } from '../heap-storage/point';
 
-export class DiagramStructureBlock extends DiagramBlock {
+export class DiagramStructureBlock extends DiagramObject {
   public constructor(
     node: HeapNodeBasicClass,
     children: readonly DiagramObject[],
     subDiagram: BaseSubDiagram,
-    bounds: DiagramBlock['bounds'],
+    bounds?: Rectangle,
   ) {
-    super(node, children, bounds);
+    super(node, null, children, Point.zero, bounds);
     this.subDiagram = subDiagram;
   }
 
