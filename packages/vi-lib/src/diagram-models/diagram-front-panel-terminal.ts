@@ -13,7 +13,6 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
 
   public constructor(
     public readonly node: HeapNodeBasicClass,
-    public readonly isIndicator: boolean,
   ) {
     super(node);
     const boundsNode = node.findChildByTagName('bounds');
@@ -29,7 +28,6 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
 
   public static fromHeapNode(
     node: HeapNodeBasicClass,
-    indicatorUids: ReadonlySet<number>,
   ): DiagramFrontPanelTerminal | null {
     const boundsNode = node.findChildByTagName('bounds');
     const bounds = boundsNode instanceof HeapNodeRect
@@ -44,7 +42,7 @@ export class DiagramFrontPanelTerminal extends DiagramObject {
       return null;
     }
 
-    return new DiagramFrontPanelTerminal(node, indicatorUids.has(node.getUid() ?? -1));
+    return new DiagramFrontPanelTerminal(node);
   }
 
   public override getTerminalPositions(): Map<number, Point> {

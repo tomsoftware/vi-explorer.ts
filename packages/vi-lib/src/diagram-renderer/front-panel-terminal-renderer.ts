@@ -11,16 +11,14 @@ export class FrontPanelTerminalRenderer {
       throw new Error('FrontPanelTerminalRenderer requires a DiagramFrontPanelTerminal');
     }
     const terminal = object;
-    const { bounds, isIndicator, label, labelBounds } = terminal;
+    const { bounds, label, labelBounds } = terminal;
     const width = bounds.right - bounds.left;
     const height = bounds.bottom - bounds.top;
     const inset = Math.min(2, width / 8, height / 8);
     const centerY = (bounds.top + bounds.bottom) / 2;
     const triangleWidth = Math.min(3, width / 5);
     const triangleHalfHeight = Math.min(4, height / 3);
-    const trianglePoints = isIndicator
-      ? `${bounds.left + inset},${centerY - triangleHalfHeight} ${bounds.left + inset},${centerY + triangleHalfHeight} ${bounds.left + inset + triangleWidth},${centerY}`
-      : `${bounds.right - inset - triangleWidth},${centerY - triangleHalfHeight} ${bounds.right - inset - triangleWidth},${centerY + triangleHalfHeight} ${bounds.right - inset},${centerY}`;
+    const trianglePoints = `${bounds.right - inset - triangleWidth},${centerY - triangleHalfHeight} ${bounds.right - inset - triangleWidth},${centerY + triangleHalfHeight} ${bounds.right - inset},${centerY}`;
     const terminalCenterX = (bounds.left + bounds.right) / 2;
     const labelCenterX = labelBounds == null
       ? terminalCenterX
@@ -55,10 +53,10 @@ export class FrontPanelTerminalRenderer {
       : [];
 
     return svgElement('g', {
-      class: `block-diagram-front-panel-terminal ${isIndicator ? 'indicator' : 'control'}`,
+      class: `block-diagram-front-panel-terminal 'control'}`,
     }, [
       svgElement('title', {}, [
-        svgText(`${isIndicator ? 'Indicator' : 'Control'}${label ? `: ${label}` : ''}`),
+        svgText(`${'Control'}${label ? `: ${label}` : ''}`),
       ]),
       svgElement('rect', {
         x: bounds.left,

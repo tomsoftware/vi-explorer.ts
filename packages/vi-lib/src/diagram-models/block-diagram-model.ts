@@ -14,32 +14,52 @@ import { HeapNodeRect } from '../heap-storage/heap-node-rect';
 
 /** Projects the parsed heap tree into render-ready block-diagram elements. */
 export class BlockDiagramModel {
+  public readonly node: HeapNodeBasicClass;
   public readonly objects: readonly DiagramObject[];
   public readonly wires: readonly DiagramWire[];
   public readonly extent: Rectangle;
+  public readonly ownerNode: HeapNodeBasicClass | null;
 
   /** Builds diagram objects from z-plane entries and resolves linked nodes. */
   public constructor(
-    public readonly node: HeapNodeBasicClass,
+    node: HeapNodeBasicClass,
     dfds: DFDS | null = null,
-    public readonly name = 'Block diagram',
-    public readonly ownerNode: HeapNodeBasicClass | null = null,
+    ownerNode: HeapNodeBasicClass | null = null,
     externalTerminalPositions: ReadonlyMap<number, Point> = new Map(),
   ) {
+    this.node = node;
+    this.ownerNode = ownerNode;
+
+    this.objects = BlockDiagramModel.readDiagramObjects(node, dfds);
+    this.wires = BlockDiagramModel.getWires(
+      node,
+      this.objects,
+      externalTerminalPositions,
+    );
+    this.extent = BlockDiagramModel.getExtent(this.objects, this.wires);
+  }
+
+  /** Collect all diagram Objects */
+  private static readDiagramObjects(node: HeapNodeBasicClass, dfds: DFDS | null) {
     const buildContext: DiagramObjectBuildContext = {
       dfds,
-      indicatorUids: BlockDiagramModel.getIndicatorUids(node),
-      createFrameModel: (frameNode, frameName, frameOwner, positions) =>
-        new BlockDiagramModel(frameNode, dfds, frameName, frameOwner, positions),
+      createFrameModel: (frameNode, frameOwner, positions) =>
+        new BlockDiagramModel(frameNode, dfds, frameOwner, positions),
     };
+
+    const nodeList = node.findChildByTagName('nodeList');
+    const linkedNodes = BlockDiagramModel.getTermListNodesByUid(nodeList);
+
     const zPlaneList = node.findChildByTagName('zPlaneList');
     if (zPlaneList != null && !(zPlaneList instanceof HeapNodeBasicList)) {
       throw new Error('Diagram list <zPlaneList> is not a HeapNodeBasicList');
     }
-    const nodeList = node.findChildByTagName('nodeList');
-    const linkedNodes = BlockDiagramModel.getTermListNodesByUid(nodeList);
+
     const objects: DiagramObject[] = [];
+
+    // process all diagram objects
     for (const entry of zPlaneList?.children ?? []) {
+      // Some diagram objects in zPlaneList are links to nodes in nodeList
       const element = BlockDiagramModel.resolveZPlaneEntry(entry, linkedNodes);
       const diagramObject = DiagramObjectFactory.create(element, buildContext);
 
@@ -49,13 +69,8 @@ export class BlockDiagramModel {
 
       objects.push(diagramObject);
     }
-    this.objects = objects;
-    this.wires = BlockDiagramModel.getWires(
-      node,
-      objects,
-      externalTerminalPositions,
-    );
-    this.extent = BlockDiagramModel.getExtent(this.objects, this.wires);
+  
+    return objects;
   }
 
   /** Creates a diagram model from a parsed heap tree, when one is present. */
@@ -176,26 +191,6 @@ export class BlockDiagramModel {
       }
     }
     return wires;
-  }
-
-  /** Collects terminal UIDs used to identify indicators. */
-  private static getIndicatorUids(diagram: HeapNodeBasicClass): Set<number> {
-    const signalList = diagram.findChildByTagName('signalList');
-    const indicatorUids = new Set<number>();
-    for (const signal of signalList?.children ?? []) {
-      if (!(signal instanceof HeapNodeBasicClass) || !signal.matchesClassName('signal')) {
-        continue;
-      }
-      const termList = signal.findChildByTagName('termList');
-      // The first signal endpoint is the source; subsequent FP endpoints are indicators.
-      for (const terminal of (termList?.children ?? []).slice(1)) {
-        const uid = terminal.getUid();
-        if (uid != null) {
-          indicatorUids.add(uid);
-        }
-      }
-    }
-    return indicatorUids;
   }
 
   /** Calculates the diagram bounds from renderable objects and wire routes. */

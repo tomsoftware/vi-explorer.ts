@@ -46,7 +46,6 @@ export abstract class BaseSubDiagram extends DiagramObject {
       }
       return context.createFrameModel(
         frameDiagram,
-        `${ownerNode.className ?? 'Structure'} — frame ${index + 1}`,
         ownerNode,
         terminalPositions,
       );

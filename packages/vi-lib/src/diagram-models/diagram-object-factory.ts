@@ -16,10 +16,8 @@ import { DiagramUnknown } from './diagram-unknown';
 
 export interface DiagramObjectBuildContext {
   readonly dfds: DFDS | null;
-  readonly indicatorUids: ReadonlySet<number>;
   readonly createFrameModel: (
     node: HeapNodeBasicClass,
-    name: string,
     ownerNode: HeapNodeBasicClass,
     externalTerminalPositions: ReadonlyMap<number, Point>,
   ) => BlockDiagramModel;
@@ -35,7 +33,7 @@ export class DiagramObjectFactory {
 
   private static readonly knownTypes = new Map<string, DiagramObjectCreator>([
     ['label', (node) => DiagramLabel.fromHeapNode(node)],
-    ['fPTerm', (node, context) => DiagramFrontPanelTerminal.fromHeapNode(node, context.indicatorUids)],
+    ['fPTerm', (node) => DiagramFrontPanelTerminal.fromHeapNode(node)],
     ['term', (node, context) =>
       DiagramClusterConstant.fromHeapNode(node)
         ?? DiagramScalarConstant.fromHeapNode(node, context.dfds)],
