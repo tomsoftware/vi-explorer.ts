@@ -19,15 +19,14 @@ export class DiagramClusterConstant extends DiagramObject {
   private constructor(
     public readonly node: HeapNodeBasicClass,
     public readonly displayNode: HeapNodeBasicClass,
-    origin: { x: number; y: number },
   ) {
     const localBounds = DiagramClusterConstant.readOwnBounds(displayNode);
     if (localBounds == null) {
       throw new Error('Cluster constant display node has no bounds');
     }
-    super(node, null, [], Point.zero, DiagramClusterConstant.translate(localBounds, origin));
+    super(node, null, [], Point.zero, localBounds);
     this.collapsed = DiagramClusterConstant.isCollapsed(displayNode);
-    this.fields = this.collapsed ? [] : DiagramClusterConstant.readFields(displayNode, localBounds, origin);
+    this.fields = this.collapsed ? [] : DiagramClusterConstant.readFields(displayNode, localBounds);
   }
 
   public override getTerminalPositions(): Map<number, Point> {
@@ -37,7 +36,6 @@ export class DiagramClusterConstant extends DiagramObject {
 
   public static fromHeapNode(
     node: HeapNodeBasicClass,
-    origin: { x: number; y: number },
   ): DiagramClusterConstant | null {
     if (HeapNodeBasicClass.getClassName(node) !== 'term') {
       return null;
@@ -52,7 +50,7 @@ export class DiagramClusterConstant extends DiagramObject {
       return null;
     }
 
-    return new DiagramClusterConstant(node, displayNode, origin);
+    return new DiagramClusterConstant(node, displayNode);
   }
 
   /** Finds the direct DCO when it represents a cluster constant. */
@@ -66,7 +64,6 @@ export class DiagramClusterConstant extends DiagramObject {
   private static readFields(
     cluster: HeapNode,
     clusterBounds: Rectangle,
-    origin: { x: number; y: number },
   ): DiagramClusterField[] {
     const pane = cluster.children.find((child) => child.tagName === 'paneHierarchy');
     const fieldList = pane?.children.find((child) => child.tagName === 'zPlaneList');
@@ -116,10 +113,10 @@ export class DiagramClusterConstant extends DiagramObject {
     );
     return fields.map(({ field, bounds }) => ({
       bounds: Rectangle.fromBounds(
-        origin.y + target.top + (bounds.top - minTop) * scale,
-        origin.x + target.left + (bounds.left - minLeft) * scale,
-        origin.y + target.top + (bounds.bottom - minTop) * scale,
-        origin.x + target.left + (bounds.right - minLeft) * scale,
+        target.top + (bounds.top - minTop) * scale,
+        target.left + (bounds.left - minLeft) * scale,
+        target.top + (bounds.bottom - minTop) * scale,
+        target.left + (bounds.right - minLeft) * scale,
       ),
       label: this.readFieldLabel(field),
     }));
@@ -151,10 +148,4 @@ export class DiagramClusterConstant extends DiagramObject {
     return null;
   }
 
-  private static translate(
-    bounds: Rectangle,
-    origin: { x: number; y: number },
-  ): Rectangle {
-    return bounds.translate(new Point(origin.x, origin.y));
-  }
 }

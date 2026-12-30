@@ -28,7 +28,6 @@ export interface DiagramObjectBuildContext {
 type DiagramObjectCreator = (
   node: HeapNodeBasicClass,
   context: DiagramObjectBuildContext,
-  origin: Point,
 ) => DiagramObject | null;
 
 export class DiagramObjectFactory {
@@ -37,9 +36,9 @@ export class DiagramObjectFactory {
   private static readonly knownTypes = new Map<string, DiagramObjectCreator>([
     ['label', (node) => DiagramLabel.fromHeapNode(node)],
     ['fPTerm', (node, context) => DiagramFrontPanelTerminal.fromHeapNode(node, context.indicatorUids)],
-    ['term', (node, context, origin) =>
-      DiagramClusterConstant.fromHeapNode(node, origin)
-        ?? DiagramScalarConstant.fromHeapNode(node, origin, context.dfds)],
+    ['term', (node, context) =>
+      DiagramClusterConstant.fromHeapNode(node)
+        ?? DiagramScalarConstant.fromHeapNode(node, context.dfds)],
     ['prim', (node) => DiagramPrimitive.fromHeapNode(node)],
     ['select', (node, context) => DiagramCaseStructure.fromHeapNode(node, context)],
     ['forLoop', (node, context) => DiagramForLoop.fromHeapNode(node, context)],
@@ -51,13 +50,12 @@ export class DiagramObjectFactory {
   public static create(
     node: HeapNodeBasicClass,
     context: DiagramObjectBuildContext,
-    origin: Point,
   ): DiagramObject | null {
     const creator = this.knownTypes.get(node.className ?? '');
     if (creator == null) {
       DiagramObjectFactory.logging.warn(`No diagram model for node class "${node.className}"`);
       return new DiagramUnknown(node);
     }
-    return creator(node, context, origin);
+    return creator(node, context);
   }
 }

@@ -41,11 +41,7 @@ export class BlockDiagramModel {
     const objects: DiagramObject[] = [];
     for (const entry of zPlaneList?.children ?? []) {
       const element = BlockDiagramModel.resolveZPlaneEntry(entry, linkedNodes);
-      const diagramObject = DiagramObjectFactory.create(
-        element,
-        buildContext,
-        BlockDiagramModel.getElementOrigin(element),
-      );
+      const diagramObject = DiagramObjectFactory.create(element, buildContext);
 
       if (diagramObject == null) {
         continue;
@@ -126,22 +122,6 @@ export class BlockDiagramModel {
       }
     }
     return nodesByUid;
-  }
-
-  /** Calculates the local drawing origin for one diagram entry. */
-  private static getElementOrigin(node: HeapNodeBasicClass): Point {
-    if (
-      node.matchesClassName('term')
-      || node.matchesClassName('sRN')
-      || node.matchesClassName('hiddenFBNode')
-    ) {
-      return Point.zero;
-    }
-
-    const boundsNode = node.findChildByTagName('bounds');
-    return boundsNode instanceof HeapNodeRect
-      ? boundsNode.rect.topLeft
-      : Point.zero;
   }
 
   /** Builds signal wires using terminal positions from this diagram scope. */

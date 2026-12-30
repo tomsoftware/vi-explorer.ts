@@ -44,7 +44,7 @@ export class DiagramPrimitive extends DiagramObject {
     if (!(node instanceof HeapNodeBasicClass)) {
       return null;
     }
-    const scalar = DiagramScalarConstant.fromHeapNode(node, Point.zero);
+    const scalar = DiagramScalarConstant.fromHeapNode(node);
     return scalar?.bounds.center ?? null;
   }
 

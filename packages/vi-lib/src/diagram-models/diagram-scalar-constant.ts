@@ -40,14 +40,13 @@ export class DiagramScalarConstant extends DiagramObject {
     public readonly node: HeapNodeBasicClass,
     public readonly displayNode: HeapNodeBasicClass,
     kind: DiagramScalarConstantKind,
-    origin: { x: number; y: number },
     dfds: DFDS | null,
   ) {
     const localBounds = DiagramScalarConstant.readDisplayBounds(displayNode);
     if (localBounds == null) {
       throw new Error("Scalar constant display node has no bounds");
     }
-    super(node, null, [], Point.zero, DiagramScalarConstant.translate(localBounds, origin));
+    super(node, null, [], Point.zero, localBounds);
 
     this.kind = kind;
     this.valueText = DiagramScalarConstant.readValueText(node, kind, dfds);
@@ -60,7 +59,6 @@ export class DiagramScalarConstant extends DiagramObject {
 
   public static fromHeapNode(
     node: HeapNodeBasicClass,
-    origin: { x: number; y: number },
     dfds: DFDS | null = null,
   ): DiagramScalarConstant | null {
     if (HeapNodeBasicClass.getClassName(node) !== "term") {
@@ -81,7 +79,7 @@ export class DiagramScalarConstant extends DiagramObject {
     if (this.readDisplayBounds(display) == null) {
       return null;
     }
-    return new DiagramScalarConstant(node, display, kind, origin, dfds);
+    return new DiagramScalarConstant(node, display, kind, dfds);
   }
 
   /** Finds the direct DCO when it represents a scalar constant. */
@@ -209,10 +207,4 @@ export class DiagramScalarConstant extends DiagramObject {
     return new TextDecoder("utf-8").decode(bytes);
   }
 
-  private static translate(
-    bounds: Rectangle,
-    origin: { x: number; y: number },
-  ): Rectangle {
-    return bounds.translate(new Point(origin.x, origin.y));
-  }
 }
